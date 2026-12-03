@@ -9,6 +9,7 @@ use rustty_render::{TitleBarLayout, TitleTarget};
 use winit::window::ResizeDirection;
 
 use crate::context_menu::ContextMenu;
+use crate::font_zoom::FontChange;
 use crate::model::Effect;
 use crate::mouse::MouseButton;
 use crate::tab::TermId;
@@ -77,6 +78,9 @@ pub fn button_effects(button: TitleButton) -> Vec<Effect> {
         TitleButton::Maximize => vec![Effect::ToggleMaximize],
         TitleButton::Settings => vec![Effect::OpenConfig],
         TitleButton::Folder => vec![Effect::OpenCwd],
+        // Même effet que les raccourcis : le panneau survolé, sinon l'actif.
+        TitleButton::FontSmaller => vec![Effect::FontSize(FontChange::Decrease)],
+        TitleButton::FontBigger => vec![Effect::FontSize(FontChange::Increase)],
         TitleButton::Close | TitleButton::Color => Vec::new(),
     }
 }

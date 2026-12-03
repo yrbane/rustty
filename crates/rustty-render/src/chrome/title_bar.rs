@@ -17,6 +17,8 @@ const DARK_TITLE: Rgba = Rgba::new(0.07, 0.07, 0.07, 1.0);
 const SETTINGS_GLYPH: char = glyphs::SETTINGS;
 const COLOR_GLYPH: char = glyphs::PALETTE;
 const FOLDER_GLYPH: char = glyphs::FOLDER_OPEN;
+const FONT_SMALLER_GLYPH: char = glyphs::TEXT_DECREASE;
+const FONT_BIGGER_GLYPH: char = glyphs::TEXT_INCREASE;
 const MINIMIZE_GLYPH: char = glyphs::REMOVE;
 const MAXIMIZE_GLYPH: char = glyphs::CROP_SQUARE;
 const RESTORE_GLYPH: char = glyphs::FILTER_NONE;
@@ -267,6 +269,8 @@ pub fn title_bar_chrome(
             TitleButton::Settings => SETTINGS_GLYPH,
             TitleButton::Color => COLOR_GLYPH,
             TitleButton::Folder => FOLDER_GLYPH,
+            TitleButton::FontSmaller => FONT_SMALLER_GLYPH,
+            TitleButton::FontBigger => FONT_BIGGER_GLYPH,
             TitleButton::Minimize => MINIMIZE_GLYPH,
             TitleButton::Maximize if state.maximized => RESTORE_GLYPH,
             TitleButton::Maximize => MAXIMIZE_GLYPH,

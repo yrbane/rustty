@@ -178,7 +178,7 @@ Boutons
 - [ ] Réduire : la fenêtre va dans la barre des tâches. Agrandir : la fenêtre remplit l'écran et l'icône devient « restaurer » ; cliquer de nouveau restaure. Agrandir par le bureau (double clic du système, raccourci du WM) met aussi l'icône à jour.
 - [ ] Fermer sans programme en cours : la fenêtre se ferme. Avec `sleep 1000` lancé : la bannière de confirmation apparaît ; `Entrée` ferme, `Échap` annule.
 - [ ] Appuyer sur une pastille, glisser hors d'elle, relâcher : rien ne se passe. Clic droit ou du milieu sur une pastille : rien.
-- [ ] À gauche : trois icônes grises (engrenage, palette, dossier) ; les survoler éclaircit l'icône sur un fond blanc translucide. Le carré d'agrandir reste bien à l'intérieur de sa pastille.
+- [ ] À gauche : cinq icônes grises (engrenage, palette, dossier, A−, A+) ; les survoler éclaircit l'icône sur un fond blanc translucide. Le carré d'agrandir reste bien à l'intérieur de sa pastille.
 - [ ] Réglages : le fichier de configuration s'ouvre dans `code` (clé `editor` par défaut). Sans fichier (`mv ~/.config/rustty/rustty.toml /tmp/`), il est créé depuis le modèle complet puis ouvert ; un fichier existant n'est jamais réécrit.
 - [ ] `editor = ""` : `VISUAL=gedit rustty` ouvre dans gedit ; sans `$VISUAL` ni `$EDITOR`, l'ouvreur du bureau (`xdg-open`) choisit l'application. `editor = "programme-inexistant"` : bandeau d'erreur « ouvrir la configuration : … », l'interface reste vivante.
 - [ ] `VISUAL=vim rustty` avec `editor = ""` : vim (éditeur de terminal, inutilisable détaché) est ignoré et l'ouvreur du bureau prend le relais ; `EDITOR=gedit` derrière `VISUAL=vim` ouvre gedit.
@@ -188,7 +188,7 @@ Boutons
 - [ ] Sans dossier `~/.config/rustty/` au lancement : cliquer réglages crée dossier et fichier, puis une modification enregistrée dans l'éditeur est rechargée à chaud sans redémarrer.
 - [ ] `icon_size = 24` puis sauvegarde : les icônes d'outils grandissent à chaud (les pastilles gardent une icône aux quatre cinquièmes de leur taille) ; HiDPI : les icônes doublent avec le reste.
 - [ ] `[titlebar.buttons.settings] visible = false` : l'icône disparaît et la zone de titre s'élargit vers la gauche.
-- [ ] `background = "#f0f0f0"` : le titre et les trois icônes d'outils deviennent sombres ; les pastilles gardent leurs couleurs. Survoler un bouton d'outil assombrit son fond (voile noir), le survol reste visible.
+- [ ] `background = "#f0f0f0"` : le titre et les cinq icônes d'outils deviennent sombres ; les pastilles gardent leurs couleurs. Survoler un bouton d'outil assombrit son fond (voile noir), le survol reste visible.
 - [ ] Renommer l'onglet actif (menu contextuel) : le titre de la fenêtre reprend ce nom ; le retirer rend le titre du terminal.
 
 Titre et couleur
@@ -218,6 +218,7 @@ Déplacement et redimensionnement
 
 Configuration à chaud
 - [ ] `enabled = false` puis sauvegarde : les décorations du système reviennent, la barre disparaît, onglets et panneaux remontent ; `enabled = true` : l'inverse. `height`, couleurs, `visible` des boutons : pris en compte au rechargement.
+- [ ] A− puis A+ : la police du panneau actif perd puis reprend un point, les autres panneaux ne bougent pas ; survoler un autre panneau ne change pas la cible (la souris est sur la barre) ; `ctrl+0` rend la taille configurée ; `[titlebar.buttons.font_bigger] visible = false` retire le bouton et le titre gagne la place.
 - [ ] `[keys]` `"ctrl+shift+m" = "minimize_window"` et `"ctrl+shift+u" = "toggle_maximize"` : les raccourcis agissent comme les pastilles.
 
 ## Liens (jalon 1)

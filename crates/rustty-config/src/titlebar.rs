@@ -66,22 +66,27 @@ impl Default for TitleBar {
     }
 }
 
-/// Les six boutons de la barre, dans l'ordre d'affichage.
+/// Les huit boutons de la barre, dans l'ordre d'affichage : cinq outils à
+/// gauche, trois boutons de fenêtre à droite.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TitleButton {
     Settings,
     Color,
     Folder,
+    FontSmaller,
+    FontBigger,
     Minimize,
     Maximize,
     Close,
 }
 
 impl TitleButton {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::Settings,
         Self::Color,
         Self::Folder,
+        Self::FontSmaller,
+        Self::FontBigger,
         Self::Minimize,
         Self::Maximize,
         Self::Close,
@@ -98,6 +103,8 @@ impl TitleButton {
             Self::Settings => "titlebar.buttons.settings",
             Self::Color => "titlebar.buttons.color",
             Self::Folder => "titlebar.buttons.folder",
+            Self::FontSmaller => "titlebar.buttons.font_smaller",
+            Self::FontBigger => "titlebar.buttons.font_bigger",
             Self::Minimize => "titlebar.buttons.minimize",
             Self::Maximize => "titlebar.buttons.maximize",
             Self::Close => "titlebar.buttons.close",
@@ -219,6 +226,8 @@ pub struct TitleButtons {
     pub settings: ButtonOverride,
     pub color: ButtonOverride,
     pub folder: ButtonOverride,
+    pub font_smaller: ButtonOverride,
+    pub font_bigger: ButtonOverride,
     pub minimize: ButtonOverride,
     pub maximize: ButtonOverride,
     pub close: ButtonOverride,
@@ -230,6 +239,8 @@ impl TitleButtons {
             TitleButton::Settings => &self.settings,
             TitleButton::Color => &self.color,
             TitleButton::Folder => &self.folder,
+            TitleButton::FontSmaller => &self.font_smaller,
+            TitleButton::FontBigger => &self.font_bigger,
             TitleButton::Minimize => &self.minimize,
             TitleButton::Maximize => &self.maximize,
             TitleButton::Close => &self.close,
@@ -324,7 +335,7 @@ enum ButtonKey {
 
 /// Noms complets des clés bornées de chaque table de bouton, en
 /// `&'static str` comme l'exige `ConfigError`.
-const BUTTON_FIELDS: [(&str, [&str; 3]); 7] = [
+const BUTTON_FIELDS: [(&str, [&str; 3]); 9] = [
     (
         "titlebar.button",
         [
@@ -355,6 +366,22 @@ const BUTTON_FIELDS: [(&str, [&str; 3]); 7] = [
             "titlebar.buttons.folder.size",
             "titlebar.buttons.folder.radius",
             "titlebar.buttons.folder.border_width",
+        ],
+    ),
+    (
+        "titlebar.buttons.font_smaller",
+        [
+            "titlebar.buttons.font_smaller.size",
+            "titlebar.buttons.font_smaller.radius",
+            "titlebar.buttons.font_smaller.border_width",
+        ],
+    ),
+    (
+        "titlebar.buttons.font_bigger",
+        [
+            "titlebar.buttons.font_bigger.size",
+            "titlebar.buttons.font_bigger.radius",
+            "titlebar.buttons.font_bigger.border_width",
         ],
     ),
     (
