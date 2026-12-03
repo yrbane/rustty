@@ -243,12 +243,13 @@ fn closing_a_tab_with_running_children_asks_first() {
     let effects = m.apply(Action::CloseTab, true, &always_running);
     assert_eq!(effects, vec![Effect::Redraw]);
     assert_eq!(m.pending_close, Some(CloseRequest::Tab(0)));
-    assert_eq!(
-        m.banner().map(|b| b.kind),
-        Some(crate::banner::BannerKind::Confirm)
+    assert!(
+        m.banner().is_none(),
+        "la confirmation n'est plus un bandeau"
     );
+    assert!(m.confirm_prompt().is_some());
     assert_eq!(m.cancel_pending(), vec![Effect::Redraw]);
-    assert!(m.pending_close.is_none() && m.banner().is_none());
+    assert!(m.pending_close.is_none() && m.confirm_prompt().is_none());
     m.apply(Action::CloseTab, true, &always_running);
     assert_eq!(
         m.confirm_pending(),
@@ -458,14 +459,45 @@ fn window_close_request_closes_everything() {
 }
 
 #[test]
-fn pending_confirmation_wins_over_a_notice() {
+fn a_notice_stays_in_the_banner_during_a_confirmation() {
     let (mut m, _) = Model::new(0.9, false);
     m.set_notice(Some(Banner::error("config")));
     assert_eq!(m.banner().unwrap().text, "config");
     m.apply(Action::CloseTab, true, &always_running);
-    assert_eq!(m.banner().unwrap().kind, crate::banner::BannerKind::Confirm);
+    assert_eq!(m.banner().unwrap().text, "config");
     m.cancel_pending();
     assert_eq!(m.banner().unwrap().text, "config");
+}
+
+#[test]
+fn confirm_prompt_names_what_closes() {
+    let (mut m, first) = Model::new(0.9, false);
+    assert_eq!(m.confirm_prompt(), None);
+    let prompt = |m: &mut Model, req| {
+        m.pending_close = Some(req);
+        m.confirm_prompt().unwrap()
+    };
+    let p = prompt(&mut m, CloseRequest::Term(first));
+    assert_eq!(
+        p.message,
+        "Fermer ce panneau ? Un programme y tourne encore."
+    );
+    assert_eq!(p.confirm_label, "Fermer");
+    assert_eq!(p.hint, "Entrée pour confirmer, Échap pour annuler");
+    assert_eq!(
+        prompt(&mut m, CloseRequest::Tab(0)).message,
+        "Fermer cet onglet ? Des programmes y tournent encore."
+    );
+    assert_eq!(
+        prompt(&mut m, CloseRequest::OtherTabs(0)).message,
+        "Fermer les autres onglets ? Des programmes y tournent encore."
+    );
+    let p = prompt(&mut m, CloseRequest::Window);
+    assert_eq!(
+        p.message,
+        "Quitter rustty ? Des programmes tournent encore."
+    );
+    assert_eq!(p.confirm_label, "Quitter");
 }
 
 #[test]
