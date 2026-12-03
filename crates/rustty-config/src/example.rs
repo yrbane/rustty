@@ -168,6 +168,11 @@ palette = [
   "#45475a", "#f38ba8", "#a6e3a1", "#f9e2af", "#89b4fa", "#f5c2e7", "#94e2d5", "#bac2de",
   "#585b70", "#f38ba8", "#a6e3a1", "#f9e2af", "#89b4fa", "#f5c2e7", "#94e2d5", "#a6adc8",
 ]
+# Contraste minimal entre un texte et son fond (rapport WCAG) : un texte trop
+# proche de son fond, atténué ou gris, est éclairci ou assombri jusqu'à
+# l'atteindre, en tenant compte de la transparence de la fenêtre. 1.0 désactive
+# la correction, 21.0 force le noir ou le blanc.
+minimum_contrast = 3.0
 
 [keys]
 # Les raccourcis ci-dessous sont ceux par défaut ; en ajouter en surcharge
@@ -278,6 +283,7 @@ mod tests {
             "hover_background",
             "[colors]",
             "palette",
+            "minimum_contrast",
             "[keys]",
             "[splits]",
             "random_colors",

@@ -241,7 +241,14 @@ serveur LanguageTool, `http://127.0.0.1:8099` par défaut) pour l'infobulle de
 correction au survol d'un mot souligné, et `[links]` (`click` : `"ctrl"` pour
 ctrl+clic, `"plain"` pour le clic simple ; `schemes`, les schémas d'URL
 soulignés et ouverts, `http`, `https`, `file`, `mailto`, `ftp`, `ssh` et
-`git` par défaut) pour les hyperliens.
+`git` par défaut) pour les hyperliens. `[colors] minimum_contrast` (`3.0` par
+défaut) garantit un rapport de contraste WCAG entre tout texte et son fond :
+un texte atténué (SGR 2) ou gris trop proche du fond est éclairci sur un thème
+sombre, assombri sur un thème clair, juste assez et en gardant sa teinte ; la
+transparence de la fenêtre est prise en compte (le pire fond visible derrière
+est supposé, page blanche ou noir). `1.0` désactive, `21.0` force le noir ou
+le blanc. Le texte caché et les glyphes de dessin (filets, blocs, braille,
+icônes des polices Nerd) ne sont jamais retouchés.
 
 Fichier TOML, `~/.config/rustty/rustty.toml` sur Linux (équivalents macOS et
 Windows). Toutes les clés sont optionnelles ; le fichier d'exemple
