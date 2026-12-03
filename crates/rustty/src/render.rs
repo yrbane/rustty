@@ -4,23 +4,25 @@
 use std::collections::BTreeMap;
 
 use rustty_config::TabBarPosition;
-use rustty_render::{CellMetrics, Chrome, tab_bar_chrome, tab_bar_height};
+use rustty_render::{CellMetrics, Chrome, VEIL, tab_bar_chrome, tab_bar_height};
 
 use crate::appearance;
 use crate::banner::{banner_chrome, banner_height};
 use crate::gpu_surface::{Acquire, Surface};
 use crate::pane_fonts::SizeKey;
-use crate::render_frame::{self, PaneView, Pass};
+use crate::render_frame::{self, PaneView, Pass, Target};
 use crate::window_state::{OsWindow, SELECTION_ALPHA};
 
 /// Une image assemblée, prête à présenter : les panneaux et le chrome de la
 /// taille de base, les autres tailles, l'overlay (aperçu de glisser,
-/// bandeau) et les surgissants (menu, correcteur, infobulle).
+/// bandeau), les surgissants (menu, correcteur, infobulle) et la modale de
+/// confirmation, qui floute tout le reste.
 pub struct Assembled {
     pub base: (Vec<PaneView>, Chrome),
     pub sized: BTreeMap<SizeKey, (Vec<PaneView>, Chrome)>,
     pub overlay: Chrome,
     pub popups: Chrome,
+    pub modal: Option<Chrome>,
 }
 
 impl OsWindow {
@@ -45,11 +47,18 @@ impl OsWindow {
         let mut sized = self.pane_groups();
         let (panes, mut chrome) = sized.remove(&self.renderers.base_key()).unwrap_or_default();
         self.base_chrome(&mut chrome, metrics);
+        let modal = self.dialog_chrome();
         Assembled {
             base: (panes, chrome),
             sized,
             overlay: self.overlay_chrome((w, h), metrics),
-            popups: self.popup_chrome(),
+            // Aucun surgissant au-dessus de la modale.
+            popups: if modal.is_some() {
+                Chrome::default()
+            } else {
+                self.popup_chrome()
+            },
+            modal,
         }
     }
 
@@ -171,11 +180,18 @@ impl OsWindow {
     }
 
     /// Les passes de rendu puis la présentation : base, autres tailles,
-    /// overlay, surgissants.
+    /// overlay, surgissants, modale. Avec une modale, la fenêtre est d'abord
+    /// dessinée dans la scène du flou, composée floutée et voilée sur la
+    /// surface, puis la boîte se pose dessus.
     fn present(&mut self, texture: wgpu::SurfaceTexture, assembled: Assembled) {
         let view = Surface::view(&texture, self.surface.view_format());
         let (w, h) = self.surface.size();
         let base_key = self.renderers.base_key();
+        let modal = assembled.modal.is_some();
+        if modal {
+            self.blur.ensure_size(&self.ctx, w, h);
+        }
+        let mut composited = false;
         let background = render_frame::background_color(
             self.palette.background,
             self.model.opacity,
@@ -186,10 +202,12 @@ impl OsWindow {
             mut sized,
             overlay,
             popups,
+            modal: modal_chrome,
         } = assembled;
         let mut base = Some(base);
         let mut overlay = Some(overlay);
         let mut popups = Some(popups);
+        let mut modal_chrome = modal_chrome;
         let keys: Vec<SizeKey> = sized.keys().copied().collect();
         for pass in render_frame::pass_order(base_key, keys) {
             let (key, (panes, chrome)) = match pass {
@@ -197,15 +215,29 @@ impl OsWindow {
                 Pass::Size(key) => (key, sized.remove(&key).unwrap_or_default()),
                 Pass::Overlay => (base_key, (Vec::new(), overlay.take().unwrap_or_default())),
                 Pass::Menu => (base_key, (Vec::new(), popups.take().unwrap_or_default())),
+                Pass::Modal => (
+                    base_key,
+                    (Vec::new(), modal_chrome.take().unwrap_or_default()),
+                ),
+            };
+            let target = match render_frame::pass_target(pass, modal) {
+                Target::Scene => self.blur.scene_view(),
+                Target::Surface => {
+                    if modal && !composited {
+                        self.blur.composite(&self.ctx, &view, VEIL);
+                        composited = true;
+                    }
+                    &view
+                }
             };
             let frame = render_frame::build_frame((w, h), background, &panes, chrome);
             let Some(renderer) = self.renderers.get_mut(key) else {
                 continue;
             };
             if pass == Pass::Base {
-                renderer.render(&self.ctx, &view, &frame);
+                renderer.render(&self.ctx, target, &frame);
             } else {
-                renderer.render_onto(&self.ctx, &view, &frame);
+                renderer.render_onto(&self.ctx, target, &frame);
             }
         }
         self.ctx.queue.present(texture);

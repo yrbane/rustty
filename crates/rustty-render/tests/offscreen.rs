@@ -598,3 +598,92 @@ fn confirm_dialog_matches_golden() {
     let centre = |rect: PixelRect| pixel(&px, w, rect.x + rect.width / 2, rect.y + 2);
     assert!(sum(centre(layout.confirm)) > sum(centre(layout.cancel)));
 }
+
+#[test]
+fn the_modal_blurs_and_darkens_the_window_behind_the_box() {
+    use rustty_render::{
+        Blur, ChromeQuad, DialogSpec, OFFSCREEN_FORMAT, VEIL, dialog_chrome, layout_dialog,
+    };
+    let Some(ctx) = common::gpu_or_skip() else {
+        return;
+    };
+    let mut r = renderer(&ctx);
+    let m = r.metrics();
+    let palette = Palette::from_config(&Colors::default(), false);
+    let mut term = Term::new(60, 14, 100);
+    for i in 0..14 {
+        term.input(
+            format!(
+                "\x1b[3{}mligne {i} : du texte net derrière la modale\r\n",
+                i % 7 + 1
+            )
+            .as_bytes(),
+        );
+    }
+    let snap = term.snapshot();
+    let (w, h) = (60 * m.width, 14 * m.height);
+    let frame = Frame {
+        viewport: (w, h),
+        background: palette.background,
+        panes: vec![PaneFrame {
+            rect: PixelRect::new(0, 0, w, h),
+            snapshot: &snap,
+            focused: true,
+            link_hover: None,
+        }],
+        chrome: Chrome {
+            quads: vec![ChromeQuad {
+                rect: PixelRect::new(0, 0, w, m.height),
+                color: palette.ansi[4],
+            }],
+            ..Chrome::default()
+        },
+    };
+    let plain = Offscreen::new(&ctx, w, h);
+    r.render(&ctx, plain.view(), &frame);
+    let plain_px = plain.read_rgba(&ctx).unwrap();
+    let mut blur = Blur::new(&ctx, OFFSCREEN_FORMAT);
+    blur.ensure_size(&ctx, w, h);
+    r.render(&ctx, blur.scene_view(), &frame);
+    let target = Offscreen::new(&ctx, w, h);
+    blur.composite(&ctx, target.view(), VEIL);
+    let spec = DialogSpec {
+        message: "Fermer ce panneau ? Un programme y tourne encore.",
+        hint: "Entrée pour confirmer, Échap pour annuler",
+        confirm_label: "Fermer",
+        cancel_label: "Annuler",
+        hover: None,
+    };
+    let layout = layout_dialog(&spec, (w, h), m);
+    let dialog = Frame {
+        viewport: (w, h),
+        background: palette.background,
+        panes: Vec::new(),
+        chrome: dialog_chrome(&spec, &layout, &palette, m),
+    };
+    r.render_onto(&ctx, target.view(), &dialog);
+    let px = target.read_rgba(&ctx).unwrap();
+    if let Ok(path) = std::env::var("RUSTTY_DUMP_MODAL") {
+        image::RgbaImage::from_raw(w, h, px.clone())
+            .unwrap()
+            .save(path)
+            .unwrap();
+    }
+    let sum = |p: [u8; 4]| u32::from(p[0]) + u32::from(p[1]) + u32::from(p[2]);
+    // Le bandeau bleu du haut est plus sombre qu'avant le voile.
+    let top = (w / 2, m.height / 2);
+    assert!(sum(pixel(&px, w, top.0, top.1)) < sum(pixel(&plain_px, w, top.0, top.1)));
+    // Le milieu de la boîte est le fond de la palette, net.
+    let inside = pixel(
+        &px,
+        w,
+        layout.rect.x + 4,
+        layout.rect.y + layout.rect.height / 2,
+    );
+    let bg = palette.background;
+    let close = |a: u8, b: f32| (f32::from(a) - b * 255.0).abs() <= 2.0;
+    assert!(
+        close(inside[0], bg.r) && close(inside[1], bg.g) && close(inside[2], bg.b),
+        "{inside:?}"
+    );
+}

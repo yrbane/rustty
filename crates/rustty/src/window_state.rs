@@ -11,8 +11,8 @@ use rustty_config::{Config, DecorationsTheme, Mods, TitleButton};
 use rustty_layout::{Rect, SplitId, WindowId};
 use rustty_pty::Shell;
 use rustty_render::{
-    CellMetrics, GpuContext, HoverTarget, Palette, PixelRect, TabBarLayout, TabBarStyle,
-    TitleBarLayout, TitleBarStyle,
+    Blur, CellMetrics, DialogButton, GpuContext, HoverTarget, Palette, PixelRect, TabBarLayout,
+    TabBarStyle, TitleBarLayout, TitleBarStyle,
 };
 use winit::dpi::LogicalSize;
 use winit::event_loop::ActiveEventLoop;
@@ -50,6 +50,10 @@ pub struct OsWindow {
     pub ctx: GpuContext,
     pub surface: Surface,
     pub renderers: Renderers,
+    /// Flou du fond sous la modale de confirmation.
+    pub blur: Blur,
+    /// Bouton de la modale sous la souris.
+    pub dialog_hover: Option<DialogButton>,
     /// Taille de police de chaque panneau (zoom par panneau).
     pub pane_fonts: PaneFonts,
     pub palette: Palette,
@@ -170,6 +174,7 @@ impl OsWindow {
         let palette = Palette::from_config(&config.colors, config.font.bold_is_bright)
             .with_opacity(config.window.opacity);
         let renderers = build_renderers(&ctx, &surface, &config, &window, &palette);
+        let blur = Blur::new(&ctx, surface.view_format());
         let pane_fonts = PaneFonts::new(config.font.size);
         let tab_style = TabBarStyle::from_config(&palette, &config.tabs);
         let title_style = TitleBarStyle::from_config(&config.titlebar, window.scale_factor());
@@ -186,6 +191,8 @@ impl OsWindow {
             ctx,
             surface,
             renderers,
+            blur,
+            dialog_hover: None,
             pane_fonts,
             palette,
             tab_style,
