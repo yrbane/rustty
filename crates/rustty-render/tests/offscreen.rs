@@ -564,3 +564,37 @@ fn blur_softens_edges_and_the_veil_darkens() {
         "alpha opaque conservé"
     );
 }
+
+#[test]
+fn confirm_dialog_matches_golden() {
+    use rustty_render::{DialogButton, DialogSpec, dialog_chrome, layout_dialog};
+    let Some(ctx) = common::gpu_or_skip() else {
+        return;
+    };
+    let mut r = renderer(&ctx);
+    let m = r.metrics();
+    let palette = Palette::from_config(&Colors::default(), false);
+    let (w, h) = (60 * m.width, 12 * m.height);
+    let spec = DialogSpec {
+        message: "Fermer cet onglet ? Des programmes y tournent encore.",
+        hint: "Entrée pour confirmer, Échap pour annuler",
+        confirm_label: "Fermer",
+        cancel_label: "Annuler",
+        hover: Some(DialogButton::Confirm),
+    };
+    let layout = layout_dialog(&spec, (w, h), m);
+    let target = Offscreen::new(&ctx, w, h);
+    let frame = Frame {
+        viewport: (w, h),
+        background: palette.ansi[0],
+        panes: Vec::new(),
+        chrome: dialog_chrome(&spec, &layout, &palette, m),
+    };
+    r.render(&ctx, target.view(), &frame);
+    let px = target.read_rgba(&ctx).unwrap();
+    assert_matches_golden("confirm_dialog", &px, w, h);
+    // Le bouton survolé est plus clair que le gris du bouton Annuler.
+    let sum = |p: [u8; 4]| u32::from(p[0]) + u32::from(p[1]) + u32::from(p[2]);
+    let centre = |rect: PixelRect| pixel(&px, w, rect.x + rect.width / 2, rect.y + 2);
+    assert!(sum(centre(layout.confirm)) > sum(centre(layout.cancel)));
+}

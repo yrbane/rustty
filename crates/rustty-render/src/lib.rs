@@ -43,8 +43,10 @@ pub use renderer::Renderer;
 pub mod chrome;
 
 pub use chrome::{
-    ButtonLook, HoverTarget, INACTIVE_ACCENT_DIM, PaneHeaderSpec, TAB_BAR_PADDING, TabBarLayout,
-    TabBarStyle, TabRect, TabSpec, TitleBarLayout, TitleBarState, TitleBarStyle, TitleTarget,
-    layout_tab_bar, layout_title_bar, pane_header_chrome, pane_header_close_rect, tab_bar_chrome,
-    tab_bar_height, title_bar_chrome, title_bar_height,
+    ButtonLook, DIALOG_HOVER_LIGHTEN, DIALOG_MAX_CELLS, DIALOG_MIN_CELLS, DIALOG_ROW_PAD,
+    DialogButton, DialogLayout, DialogSpec, HoverTarget, INACTIVE_ACCENT_DIM, PaneHeaderSpec,
+    TAB_BAR_PADDING, TabBarLayout, TabBarStyle, TabRect, TabSpec, TitleBarLayout, TitleBarState,
+    TitleBarStyle, TitleTarget, dialog_chrome, layout_dialog, layout_tab_bar, layout_title_bar,
+    pane_header_chrome, pane_header_close_rect, tab_bar_chrome, tab_bar_height, title_bar_chrome,
+    title_bar_height,
 };
