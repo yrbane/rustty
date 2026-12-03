@@ -1,6 +1,8 @@
 //! Résolution des couleurs : des `Color` abstraites de l'émulation vers des
 //! `Rgba` concrètes, selon la palette de la configuration.
 
+use std::sync::LazyLock;
+
 use rustty_config::{Colors, Rgb, Rgba8};
 use rustty_vt::{Attrs, Color, Style};
 
@@ -55,15 +57,108 @@ impl Rgba {
         [q(self.r), q(self.g), q(self.b), q(self.a)]
     }
 
-    /// Assombrit les composantes de couleur, pas l'alpha.
     /// Luminance relative approchée (coefficients Rec. 709 sur les composantes sRGB).
     pub fn luminance(self) -> f32 {
         0.2126 * self.r + 0.7152 * self.g + 0.0722 * self.b
     }
 
+    /// Luminance relative au sens du WCAG : composantes sRGB linéarisées.
+    pub fn relative_luminance(self) -> f32 {
+        0.2126 * to_linear(self.r) + 0.7152 * to_linear(self.g) + 0.0722 * to_linear(self.b)
+    }
+
+    /// Assombrit les composantes de couleur, pas l'alpha.
     pub fn dim(self, factor: f32) -> Self {
         Self::new(self.r * factor, self.g * factor, self.b * factor, self.a)
     }
+}
+
+/// sRGB → lumière linéaire, tabulé sur 8 bits et interpolé entre deux
+/// entrées : appelé pour chaque cellule à chaque image, pas de `powf`.
+static LINEAR: LazyLock<[f32; 256]> = LazyLock::new(|| {
+    std::array::from_fn(|i| {
+        let c = i as f32 / 255.0;
+        if c <= 0.04045 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    })
+});
+
+fn to_linear(c: f32) -> f32 {
+    let x = c.clamp(0.0, 1.0) * 255.0;
+    let i = x as usize;
+    let (a, b) = (LINEAR[i], LINEAR[(i + 1).min(255)]);
+    a + (b - a) * (x - i as f32)
+}
+
+fn to_srgb(c: f32) -> f32 {
+    if c <= 0.003_130_8 {
+        c * 12.92
+    } else {
+        1.055 * c.powf(1.0 / 2.4) - 0.055
+    }
+}
+
+fn contrast_of(l1: f32, l2: f32) -> f32 {
+    let (hi, lo) = if l1 >= l2 { (l1, l2) } else { (l2, l1) };
+    (hi + 0.05) / (lo + 0.05)
+}
+
+/// Rapport de contraste WCAG entre deux couleurs, de 1 (identiques) à 21.
+pub fn contrast_ratio(a: Rgba, b: Rgba) -> f32 {
+    contrast_of(a.relative_luminance(), b.relative_luminance())
+}
+
+/// `fg` rapproché du blanc ou du noir juste assez pour atteindre le rapport
+/// `minimum` sur `bg`, quoi que montre la fenêtre derrière : avec `opacity`
+/// < 1 le fond vu est `bg` mêlé à ce qui est derrière, et on prend le pire
+/// cas, une page blanche quand le texte s'éclaircit, un fond noir quand il
+/// s'assombrit. Mélange en lumière linéaire : la teinte est gardée.
+/// Inchangé si le contraste suffit déjà ; `minimum` ≤ 1 désactive.
+pub fn ensure_contrast(fg: Rgba, bg: Rgba, minimum: f32, opacity: f32) -> Rgba {
+    if minimum <= 1.0 {
+        return fg;
+    }
+    let (lf, lb) = (fg.relative_luminance(), bg.relative_luminance());
+    let seen_over = |behind: f32| opacity * lb + (1.0 - opacity) * behind;
+    let (lb_dark, lb_light) = (seen_over(0.0), seen_over(1.0));
+    if contrast_of(lf, lb_dark) >= minimum && contrast_of(lf, lb_light) >= minimum {
+        return fg;
+    }
+    // Vers le blanc sur un fond sombre, vers le noir sur un fond clair.
+    let to_white = contrast_of(1.0, lb) >= contrast_of(0.0, lb);
+    let (target, needed) = if to_white {
+        (1.0, minimum * (lb_light + 0.05) - 0.05)
+    } else {
+        (0.0, (lb_dark + 0.05) / minimum - 0.05)
+    };
+    let span = target - lf;
+    let t = if span.abs() < f32::EPSILON {
+        1.0
+    } else {
+        ((needed - lf) / span).clamp(0.0, 1.0)
+    };
+    let mix = |c: f32| {
+        let lin = to_linear(c);
+        to_srgb(lin + (target - lin) * t)
+    };
+    Rgba::new(mix(fg.r), mix(fg.g), mix(fg.b), fg.a)
+}
+
+/// Un glyphe dont l'avant-plan doit rester lisible : ni un blanc, ni un
+/// élément de dessin (filets, blocs, formes, braille, zone privée des polices
+/// à icônes, symboles historiques), souvent voulu de la couleur du fond voisin.
+fn is_text(c: char) -> bool {
+    !matches!(
+        c,
+        ' ' | '\0'
+            | '\u{2500}'..='\u{25FF}'
+            | '\u{2800}'..='\u{28FF}'
+            | '\u{E000}'..='\u{F8FF}'
+            | '\u{1FB00}'..='\u{1FBFF}'
+    )
 }
 
 /// Facteur appliqué à l'avant-plan d'une cellule « atténuée » (SGR 2).
@@ -87,6 +182,10 @@ pub struct Palette {
     pub selection: Rgba,
     pub ansi: [Rgba; 16],
     pub bold_is_bright: bool,
+    /// Rapport de contraste WCAG garanti au texte (≤ 1 : aucune correction).
+    pub minimum_contrast: f32,
+    /// Opacité de la fenêtre : ce qui est derrière compte dans le contraste.
+    pub opacity: f32,
 }
 
 impl Palette {
@@ -98,7 +197,13 @@ impl Palette {
             selection: Rgba::from_rgb(colors.selection_background),
             ansi: colors.palette.map(Rgba::from_rgb),
             bold_is_bright,
+            minimum_contrast: colors.minimum_contrast,
+            opacity: 1.0,
         }
+    }
+
+    pub fn with_opacity(self, opacity: f32) -> Self {
+        Self { opacity, ..self }
     }
 
     /// Couleur concrète ; `default` sert pour `Color::Default` (avant-plan
@@ -141,6 +246,20 @@ impl Palette {
             fg = bg;
         }
         (fg, bg)
+    }
+
+    /// Couleurs d'une cellule à lire : celles de `cell_colors`, l'avant-plan
+    /// remonté au contraste minimal quand `c` est du texte. Le texte caché
+    /// et les glyphes de dessin gardent leurs couleurs.
+    pub fn text_colors(&self, c: char, style: &Style) -> (Rgba, Rgba) {
+        let (fg, bg) = self.cell_colors(style);
+        if self.minimum_contrast <= 1.0 || style.attrs.contains(Attrs::HIDDEN) || !is_text(c) {
+            return (fg, bg);
+        }
+        (
+            ensure_contrast(fg, bg, self.minimum_contrast, self.opacity),
+            bg,
+        )
     }
 }
 
@@ -276,5 +395,133 @@ mod tests {
             [1, 2, 3, 255],
             "seules les couleurs 0–7 s'éclaircissent"
         );
+    }
+
+    #[test]
+    fn relative_luminance_linearises_srgb() {
+        assert_eq!(Rgba::new(0.0, 0.0, 0.0, 1.0).relative_luminance(), 0.0);
+        assert!((Rgba::new(1.0, 1.0, 1.0, 1.0).relative_luminance() - 1.0).abs() < 1e-3);
+        // #808080 vaut 0,216 en lumière linéaire, pas 0,5.
+        let grey = Rgba::from_rgb(Rgb::new(128, 128, 128)).relative_luminance();
+        assert!((grey - 0.2158).abs() < 2e-3, "{grey}");
+    }
+
+    #[test]
+    fn contrast_ratio_is_symmetric_and_spans_1_to_21() {
+        let (w, k) = (Rgba::new(1.0, 1.0, 1.0, 1.0), Rgba::new(0.0, 0.0, 0.0, 1.0));
+        assert!((contrast_ratio(w, k) - 21.0).abs() < 1e-2);
+        assert!((contrast_ratio(k, w) - 21.0).abs() < 1e-2);
+        assert!((contrast_ratio(w, w) - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn ensure_contrast_leaves_a_readable_text_alone() {
+        let p = palette();
+        assert_eq!(
+            ensure_contrast(p.foreground, p.background, 3.0, 1.0),
+            p.foreground
+        );
+    }
+
+    #[test]
+    fn ensure_contrast_lightens_a_dark_grey_on_a_dark_background_just_enough() {
+        let p = palette();
+        let grey = p.ansi[8]; // #585b70 : à peine 2,2 sur le fond
+        let fixed = ensure_contrast(grey, p.background, 3.0, 1.0);
+        let ratio = contrast_ratio(fixed, p.background);
+        assert!((3.0..3.1).contains(&ratio), "{ratio}");
+        assert!(fixed.relative_luminance() > grey.relative_luminance());
+        assert!(
+            fixed.b > fixed.r && fixed.b > fixed.g,
+            "la teinte est gardée"
+        );
+        assert_eq!(fixed.a, grey.a);
+    }
+
+    #[test]
+    fn ensure_contrast_accounts_for_what_shows_through_a_translucent_window() {
+        let p = palette();
+        let grey = p.ansi[8];
+        let opaque = ensure_contrast(grey, p.background, 3.0, 1.0);
+        let translucent = ensure_contrast(grey, p.background, 3.0, 0.9);
+        assert!(translucent.relative_luminance() > opaque.relative_luminance());
+        // Lisible même sur une page blanche vue à travers 10 % de fenêtre.
+        let seen = 0.9 * p.background.relative_luminance() + 0.1;
+        let ratio = (translucent.relative_luminance() + 0.05) / (seen + 0.05);
+        assert!(ratio >= 2.99, "{ratio}");
+    }
+
+    #[test]
+    fn ensure_contrast_darkens_text_on_a_light_background() {
+        let bg = Rgba::from_rgb(Rgb::new(0xf0, 0xf0, 0xf0));
+        let fg = Rgba::from_rgb(Rgb::new(0xa0, 0xa0, 0xa0));
+        let fixed = ensure_contrast(fg, bg, 3.0, 1.0);
+        assert!(fixed.relative_luminance() < fg.relative_luminance());
+        assert!(contrast_ratio(fixed, bg) >= 2.99);
+    }
+
+    #[test]
+    fn ensure_contrast_clamps_to_black_or_white_when_out_of_reach() {
+        let grey = Rgba::from_rgb(Rgb::new(0x80, 0x80, 0x80));
+        assert_eq!(
+            ensure_contrast(grey, grey, 21.0, 1.0).to_u8(),
+            [0, 0, 0, 255]
+        );
+        let dark = palette().background;
+        assert_eq!(
+            ensure_contrast(dark, dark, 21.0, 1.0).to_u8(),
+            [255, 255, 255, 255]
+        );
+    }
+
+    #[test]
+    fn text_colors_fix_dim_and_grey_text_but_not_hidden_text_or_drawing_glyphs() {
+        let mut p = palette();
+        assert_eq!(p.minimum_contrast, 3.0, "lu dans [colors]");
+        let grey = Style {
+            fg: Color::Indexed(8),
+            bg: Color::Default,
+            attrs: Attrs::empty(),
+        };
+        let (fg, bg) = p.text_colors('a', &grey);
+        assert_eq!(bg, p.background);
+        assert_ne!(fg, p.ansi[8]);
+        assert!(contrast_ratio(fg, p.background) >= 2.99);
+        let dim = Style {
+            fg: Color::Rgb(0x40, 0x40, 0x40),
+            attrs: Attrs::DIM,
+            ..grey
+        };
+        assert!(contrast_ratio(p.text_colors('a', &dim).0, p.background) >= 2.99);
+        let hidden = Style {
+            attrs: Attrs::HIDDEN,
+            ..grey
+        };
+        assert_eq!(
+            p.text_colors('a', &hidden),
+            (p.background, p.background),
+            "un texte caché reste caché"
+        );
+        for c in ['▀', '─', '⣿', '\u{e0b0}', '\u{1fb00}', ' '] {
+            assert_eq!(
+                p.text_colors(c, &grey).0,
+                p.ansi[8],
+                "{c:?} garde sa couleur"
+            );
+        }
+        p.minimum_contrast = 1.0;
+        assert_eq!(p.text_colors('a', &grey).0, p.ansi[8], "1.0 désactive");
+    }
+
+    #[test]
+    fn palette_opacity_feeds_the_contrast_check() {
+        let grey = Style {
+            fg: Color::Indexed(8),
+            bg: Color::Default,
+            attrs: Attrs::empty(),
+        };
+        let opaque = palette().text_colors('a', &grey).0;
+        let seen = palette().with_opacity(0.9).text_colors('a', &grey).0;
+        assert!(seen.relative_luminance() > opaque.relative_luminance());
     }
 }

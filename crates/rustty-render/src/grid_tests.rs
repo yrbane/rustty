@@ -249,3 +249,18 @@ fn cells_outside_the_geometry_are_clipped() {
         "le curseur hors zone n'est pas dessiné"
     );
 }
+
+#[test]
+fn grey_text_is_lifted_to_the_minimum_contrast() {
+    let mut t = Term::new(10, 1, 0);
+    t.input(b"\x1b[90mx\x1b[0m\xe2\x96\x80");
+    let snap = t.snapshot();
+    let out = pane_instances(&pane_of(&snap, false), metrics(), &palette(), 0);
+    let p = palette();
+    assert_eq!(out.glyphs.len(), 2);
+    assert!(crate::color::contrast_ratio(out.glyphs[0].color, p.background) >= 2.99);
+    assert_eq!(
+        out.glyphs[1].color, p.foreground,
+        "le bloc garde sa couleur"
+    );
+}

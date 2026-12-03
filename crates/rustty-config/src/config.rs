@@ -46,6 +46,15 @@ impl Config {
                 format!("{} n'est pas entre 0.0 et 1.0", self.window.opacity),
             );
         }
+        if !(1.0..=21.0).contains(&self.colors.minimum_contrast) {
+            return invalid(
+                "colors.minimum_contrast",
+                format!(
+                    "{} n'est pas entre 1.0 et 21.0",
+                    self.colors.minimum_contrast
+                ),
+            );
+        }
         if !(self.font.size > 0.0 && self.font.size.is_finite()) {
             return invalid(
                 "font.size",
@@ -269,6 +278,7 @@ mod tests {
         assert_eq!(c.font.family, "monospace");
         assert_eq!(c.font.size, 11.0);
         assert_eq!(c.window.opacity, 1.0);
+        assert_eq!(c.colors.minimum_contrast, 3.0);
         assert_eq!(c.window.scrollback_lines, 10_000);
         assert_eq!(c.tabs.position, TabBarPosition::Top);
         assert!(c.tabs.close_button);
@@ -394,6 +404,14 @@ mod tests {
             ("[font]\nsize = 0\n", "font.size"),
             ("[font]\nsize = -3\n", "font.size"),
             ("[tabs]\nmin_tabs = 0\n", "tabs.min_tabs"),
+            (
+                "[colors]\nminimum_contrast = 0.5\n",
+                "colors.minimum_contrast",
+            ),
+            (
+                "[colors]\nminimum_contrast = 22\n",
+                "colors.minimum_contrast",
+            ),
             (
                 "[window]\nscrollback_lines = 10000000\n",
                 "window.scrollback_lines",

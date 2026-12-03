@@ -239,6 +239,9 @@ pub struct Colors {
     /// Les 16 couleurs ANSI : 0–7 normales, 8–15 vives.
     #[serde(deserialize_with = "palette_of_16")]
     pub palette: [Rgb; 16],
+    /// Contraste minimal entre un texte et son fond (rapport WCAG, de 1.0
+    /// qui désactive la correction à 21.0 qui force le noir ou le blanc).
+    pub minimum_contrast: f32,
 }
 
 /// `toml` ignore les éléments en trop d'un tableau de taille fixe : on lit
@@ -278,6 +281,7 @@ impl Default for Colors {
                 p(0x94, 0xe2, 0xd5),
                 p(0xa6, 0xad, 0xc8),
             ],
+            minimum_contrast: 3.0,
         }
     }
 }

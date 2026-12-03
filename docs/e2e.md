@@ -59,6 +59,7 @@ et sur chaque OS avant une release. Lancer `cargo run -p rustty`.
 - [ ] Modifier `opacity` dans le fichier : le fond change sans redémarrer ; mettre `opacity = 7` : bandeau d'erreur, ancienne config conservée ; corriger : le bandeau disparaît.
 - [ ] Changer `font.size` : la grille se recalcule.
 - [ ] Un raccourci `{ opacity = +0.05 }` ajouté dans `[keys]` change l'opacité par pas.
+- [ ] `printf '\e[2mattenué\e[0m \e[90mgris\e[0m \e[38;5;238mtrès sombre\e[0m\n'` : les trois textes restent lisibles ; avec `opacity = 0.8` et une fenêtre blanche derrière, encore lisibles (plus clairs) ; `[colors] minimum_contrast = 1.0` les rend à leurs couleurs brutes ; `printf '\e[90m▀▄█─\e[0m'` garde les blocs gris sombre.
 - [ ] `[splits] width = 6`, puis `random_colors = true` : chaque nouveau split a sa barre colorée ; `border = false` : panneaux bord à bord.
 - [ ] `[tabs] padding_horizontal = 3`, `padding_vertical = 6`, `spacing = 4` : la barre s'élargit et s'aère ; `[tabs.colors] random = true` : chaque onglet a sa couleur, texte lisible.
 

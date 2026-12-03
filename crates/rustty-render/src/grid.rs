@@ -80,7 +80,7 @@ pub fn pane_instances(
         let mut run: Option<(usize, usize, Rgba)> = None;
         for (col, cell) in line.cells().iter().enumerate().take(cols) {
             let x = geometry.origin_x as f32 + col as f32 * cw;
-            let (fg, bg) = palette.cell_colors(&cell.style);
+            let (fg, bg) = palette.text_colors(cell.c, &cell.style);
             if !extend_run(&mut run, bg) {
                 flush_run(
                     &mut out.backgrounds,

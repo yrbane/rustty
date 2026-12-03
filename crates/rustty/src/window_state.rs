@@ -167,7 +167,8 @@ impl OsWindow {
         let (ctx, raw_surface) = gpu_surface::init_gpu(Arc::clone(&window))?;
         let size = window.inner_size();
         let surface = Surface::new(raw_surface, &ctx, size.width, size.height)?;
-        let palette = Palette::from_config(&config.colors, config.font.bold_is_bright);
+        let palette = Palette::from_config(&config.colors, config.font.bold_is_bright)
+            .with_opacity(config.window.opacity);
         let renderers = build_renderers(&ctx, &surface, &config, &window, &palette);
         let pane_fonts = PaneFonts::new(config.font.size);
         let tab_style = TabBarStyle::from_config(&palette, &config.tabs);
@@ -314,7 +315,8 @@ impl OsWindow {
         let font_changed = new.font.family != self.config.font.family
             || new.font.size != self.config.font.size
             || new.window.padding != self.config.window.padding;
-        self.palette = Palette::from_config(&new.colors, new.font.bold_is_bright);
+        self.palette = Palette::from_config(&new.colors, new.font.bold_is_bright)
+            .with_opacity(new.window.opacity);
         self.tab_style = TabBarStyle::from_config(&self.palette, &new.tabs);
         self.model.opacity = new.window.opacity;
         if new.window.decorations_theme != self.config.window.decorations_theme {

@@ -4,6 +4,13 @@ Toutes les évolutions notables de rustty sont consignées ici. Le format suit
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet respecte
 [SemVer](https://semver.org/lang/fr/).
 
+## 0.1.0-alpha.195 — 2026-12-03 · « Contraste minimal du texte »
+
+- `[colors] minimum_contrast` (`3.0` par défaut, `1.0` désactive, jusqu'à `21.0`) : l'avant-plan de chaque cellule de texte est rapproché du blanc (thème sombre) ou du noir (thème clair), en lumière linéaire pour garder sa teinte, juste assez pour atteindre ce rapport de contraste WCAG avec son fond. Les lignes atténuées (SGR 2) et grises de Claude Code, illisibles sur une fenêtre translucide, redeviennent lisibles.
+- La transparence compte : avec `opacity` < 1, le fond pris pour référence est le fond configuré mêlé au pire arrière-plan possible (une page blanche quand le texte s'éclaircit, du noir quand il s'assombrit). Changer l'opacité au clavier ou au rechargement met la correction à jour.
+- Jamais retouchés : le texte caché (SGR 8), les blancs, et les glyphes de dessin (filets et blocs U+2500–25FF, braille, zone privée des polices à icônes, symboles historiques U+1FB00–1FBFF), dont l'avant-plan est souvent voulu de la couleur du fond voisin.
+- Nouvel exemple `rustty-vt` `replay` : rejoue un flux d'octets capturé (`script`, pty) dans un `Term` hors écran à une taille donnée, par morceaux au choix, et affiche l'écran final ; outil de diagnostic des programmes dont l'affichage se dérègle.
+
 ## 0.1.0-alpha.194 — 2026-11-25 · « Test du port fermé : délai de refus de Windows »
 
 - Le test « serveur muet / port fermé » laisse au port fermé le délai de production (5 s) : Windows met plus de 300 ms à refuser une connexion locale, et le refus était pris pour un silence. Seul le test change.

@@ -40,7 +40,14 @@ impl OsWindow {
                 }
                 Effect::Copy => self.copy_selection(),
                 Effect::Paste => self.paste(),
-                Effect::SetOpacity(_) | Effect::Redraw => self.window.request_redraw(),
+                Effect::SetOpacity(opacity) => {
+                    // Le contraste minimal du texte dépend de ce qui se voit
+                    // à travers la fenêtre.
+                    self.palette.opacity = opacity;
+                    self.renderers.set_palette(&self.palette);
+                    self.window.request_redraw();
+                }
+                Effect::Redraw => self.window.request_redraw(),
                 Effect::FontSize(change) => {
                     // Seul le panneau survolé (sinon le focalisé) change de taille.
                     let (x, y) = self.cursor;
