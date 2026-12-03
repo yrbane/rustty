@@ -508,3 +508,59 @@ fn window_mockup_matches_golden() {
         "séparateur noir sous la barre"
     );
 }
+
+#[test]
+fn blur_softens_edges_and_the_veil_darkens() {
+    use rustty_render::{Blur, ChromeQuad, OFFSCREEN_FORMAT};
+    let Some(ctx) = common::gpu_or_skip() else {
+        return;
+    };
+    let mut r = renderer(&ctx);
+    let (w, h) = (64u32, 64u32);
+    let mut blur = Blur::new(&ctx, OFFSCREEN_FORMAT);
+    assert!(
+        blur.ensure_size(&ctx, w, h),
+        "première taille : textures créées"
+    );
+    assert!(
+        !blur.ensure_size(&ctx, w, h),
+        "même taille : rien à recréer"
+    );
+    // Un carré blanc de 24 px sur fond noir, rendu dans la scène du flou.
+    let frame = Frame {
+        viewport: (w, h),
+        background: Rgba::new(0.0, 0.0, 0.0, 1.0),
+        panes: Vec::new(),
+        chrome: Chrome {
+            quads: vec![ChromeQuad {
+                rect: PixelRect::new(20, 20, 24, 24),
+                color: Rgba::new(1.0, 1.0, 1.0, 1.0),
+            }],
+            ..Chrome::default()
+        },
+    };
+    r.render(&ctx, blur.scene_view(), &frame);
+    let target = Offscreen::new(&ctx, w, h);
+    blur.composite(&ctx, target.view(), 0.0);
+    let px = target.read_rgba(&ctx).unwrap();
+    let red = |px: &[u8], x: u32, y: u32| px[((y * w + x) * 4) as usize];
+    let centre = red(&px, 32, 32);
+    // Sigma ≈ 2 texels au quart : le centre d'un carré de 24 px perd un peu.
+    assert!(centre > 160, "le centre reste clair : {centre}");
+    let edge = red(&px, 18, 32);
+    assert!(edge > 8 && edge < 240, "le bord est adouci : {edge}");
+    let far = red(&px, 4, 32);
+    assert!(far < 8, "loin du carré le fond reste noir : {far}");
+    blur.composite(&ctx, target.view(), 0.5);
+    let px = target.read_rgba(&ctx).unwrap();
+    let veiled = red(&px, 32, 32);
+    assert!(
+        (80..=150).contains(&veiled),
+        "le voile à 0,5 divise la clarté par deux : {veiled}"
+    );
+    assert_eq!(
+        px[((32 * w + 32) * 4 + 3) as usize],
+        255,
+        "alpha opaque conservé"
+    );
+}

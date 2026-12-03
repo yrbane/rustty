@@ -21,6 +21,7 @@ pub mod gpu;
 pub use gpu::{GpuContext, GpuError, OFFSCREEN_FORMAT, Offscreen, clear};
 pub mod pipeline;
 
+pub use pipeline::blur::{Blur, VEIL};
 pub use pipeline::common::{GlobalsBinding, InstanceBuffer};
 pub use pipeline::glyph::{AtlasTexture, GlyphInstance, GlyphPipeline};
 pub use pipeline::image::{ImageInstance, ImagePipeline, ImageStaging, ImageTextures};

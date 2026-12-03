@@ -1,5 +1,7 @@
-//! Les pipelines wgpu : quads colorés, quads texturés par l'atlas et images.
+//! Les pipelines wgpu : quads colorés, quads texturés par l'atlas, images,
+//! et le flou du fond sous une modale.
 
+pub mod blur;
 pub mod common;
 pub mod glyph;
 pub mod image;
