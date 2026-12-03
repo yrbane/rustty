@@ -125,9 +125,33 @@ impl Model {
         }
     }
 
+    /// Les panneaux qui identifient la cible d'une demande en attente : ceux
+    /// de l'onglet visé (ou gardé), le panneau lui-même, aucun pour la fenêtre.
+    fn pending_anchor(&self) -> Vec<TermId> {
+        match self.pending_close {
+            Some(CloseRequest::OtherTabs(keep)) => self.terms_of(CloseRequest::Tab(keep)),
+            Some(req) => self.terms_of(req),
+            None => Vec::new(),
+        }
+    }
+
+    /// Après une fermeture survenue pendant la confirmation, la demande en
+    /// attente suit sa cible (les index d'onglet ont pu bouger) ou tombe si
+    /// cette cible n'existe plus.
+    fn revalidate_pending(&mut self, anchor: &[TermId]) {
+        let tab = anchor.iter().find_map(|t| self.workspace.tab_of(*t));
+        self.pending_close = match self.pending_close {
+            Some(CloseRequest::Tab(_)) => tab.map(CloseRequest::Tab),
+            Some(CloseRequest::OtherTabs(_)) => tab.map(CloseRequest::OtherTabs),
+            Some(CloseRequest::Term(t)) => tab.map(|_| CloseRequest::Term(t)),
+            other => other,
+        };
+    }
+
     pub(super) fn execute_close(&mut self, req: CloseRequest) -> Vec<Effect> {
         // Les index d'onglet bougent : une édition en cours n'a plus de cible sûre.
         self.renaming = None;
+        let anchor = self.pending_anchor();
         let killed = match req {
             CloseRequest::Tab(i) => self.workspace.close_tab(i),
             CloseRequest::OtherTabs(keep) => self.workspace.close_other_tabs(keep),
@@ -149,6 +173,7 @@ impl Model {
         for t in &killed {
             self.dead.remove(t);
         }
+        self.revalidate_pending(&anchor);
         effects.push(if self.workspace.is_empty() {
             Effect::Exit
         } else {

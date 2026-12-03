@@ -4,6 +4,11 @@ Toutes les évolutions notables de rustty sont consignées ici. Le format suit
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet respecte
 [SemVer](https://semver.org/lang/fr/).
 
+## 0.1.0-alpha.198 — 2026-12-03 · « La confirmation suit sa cible »
+
+- Pendant qu'une modale de confirmation est ouverte, un panneau peut se fermer tout seul (programme terminé, erreur interne) et décaler les onglets. La demande en attente suit désormais l'onglet ou le panneau visé (ou l'onglet gardé pour « Fermer les autres onglets ») : Entrée ferme ce qu'on a demandé, pas l'onglet voisin.
+- Si la cible de la demande disparaît d'elle-même, la modale se ferme sans rien faire au lieu de rester affichée pour un onglet ou un panneau qui n'existe plus. « Quitter rustty ? » n'est pas concerné.
+
 ## 0.1.0-alpha.197 — 2026-12-03 · « Modale de confirmation floutée »
 
 - Les demandes de confirmation de fermeture (panneau, onglet, autres onglets, fenêtre, quand un programme tourne encore et que `confirm_close_with_running_children` vaut `true`) quittent le bandeau jaune du bas pour une **modale** : une boîte centrée dont le message dit ce qui va fermer (« Fermer ce panneau ? Un programme y tourne encore. », « Quitter rustty ? Des programmes tournent encore. »…), l'aide « Entrée pour confirmer, Échap pour annuler », et deux boutons « Annuler » / « Fermer » (« Quitter » pour la fenêtre) qui s'éclaircissent au survol.
