@@ -25,6 +25,10 @@ pub fn wheel_lines(delta: MouseScrollDelta, cell_height: u32) -> f64 {
 
 impl OsWindow {
     pub fn on_wheel(&mut self, delta: MouseScrollDelta) -> Vec<Effect> {
+        if self.model.pending_close.is_some() {
+            // La modale prend la souris : la molette n'atteint rien derrière.
+            return Vec::new();
+        }
         if self.drag.as_ref().is_some_and(crate::drag::Drag::is_active) {
             // Pendant un glisser, la molette n'atteint ni le terminal ni l'historique.
             return Vec::new();

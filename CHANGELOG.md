@@ -4,6 +4,14 @@ Toutes les évolutions notables de rustty sont consignées ici. Le format suit
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet respecte
 [SemVer](https://semver.org/lang/fr/).
 
+## 0.1.0-alpha.197 — 2026-12-03 · « Modale de confirmation floutée »
+
+- Les demandes de confirmation de fermeture (panneau, onglet, autres onglets, fenêtre, quand un programme tourne encore et que `confirm_close_with_running_children` vaut `true`) quittent le bandeau jaune du bas pour une **modale** : une boîte centrée dont le message dit ce qui va fermer (« Fermer ce panneau ? Un programme y tourne encore. », « Quitter rustty ? Des programmes tournent encore. »…), l'aide « Entrée pour confirmer, Échap pour annuler », et deux boutons « Annuler » / « Fermer » (« Quitter » pour la fenêtre) qui s'éclaircissent au survol.
+- Derrière la boîte, **toute la fenêtre est floutée et assombrie** par le GPU : la scène est rendue dans une texture, réduite au quart (chaque pixel compte, rien ne scintille), floutée en deux passes gaussiennes, agrandie avec un voile à 45 % de noir. Aucun coût quand aucune modale n'est ouverte ; les textures ne sont créées qu'au changement de taille et rendues à la fermeture.
+- La modale prend tout : clavier (Entrée, Échap, le reste est avalé), souris (clic hors des boutons, molette, onglets, barre de titre, pastilles, bords de fenêtre sans effet), glissers en cours annulés à l'ouverture, menu contextuel et infobulles fermés, curseur flèche ; à la fermeture le curseur reprend la forme de ce qu'il survole. Un bandeau d'erreur de configuration reste au fond, flouté, et réapparaît ensuite.
+- `rustty-render` : étage `Blur` (`pipeline/blur.rs`, `shaders/blur.wgsl`) et chrome `dialog` (`layout_dialog`, `dialog_chrome`, `DialogLayout::hit`) ; nouvelle image de référence `confirm_dialog.png` et tests par pixels du flou ; le bandeau perd sa variante `Confirm`.
+- Documentation : README (« Modale de confirmation »), `docs/e2e.md` (section dédiée), spec et plan dans `docs/superpowers/`.
+
 ## 0.1.0-alpha.196 — 2026-12-03 · « Barre de titre : boutons de taille de police »
 
 - Deux boutons de plus à gauche de la barre de titre, après le dossier : A− (`text_decrease`) et A+ (`text_increase`) réduisent et agrandissent la police du panneau actif d'un point par clic, exactement comme `decrease_font_size` et `increase_font_size` (`ctrl+moins`, `ctrl+plus`) ; `ctrl+0` rend la taille configurée.

@@ -56,8 +56,14 @@ impl OsWindow {
         }
         if self.model.pending_close.is_some() {
             return match &event.logical_key {
-                Key::Named(NamedKey::Enter) => self.model.confirm_pending(),
-                Key::Named(NamedKey::Escape) => self.model.cancel_pending(),
+                Key::Named(NamedKey::Enter) => {
+                    self.dialog_hover = None;
+                    self.model.confirm_pending()
+                }
+                Key::Named(NamedKey::Escape) => {
+                    self.dialog_hover = None;
+                    self.model.cancel_pending()
+                }
                 _ => Vec::new(),
             };
         }
@@ -131,6 +137,10 @@ impl OsWindow {
     pub fn on_cursor_moved(&mut self, x: f64, y: f64) -> Vec<Effect> {
         self.cursor = (x, y);
         self.cursor_inside = true;
+        if let Some(effects) = self.dialog_hover_moved(x, y) {
+            // La modale prend la souris : rien derrière elle ne réagit.
+            return effects;
+        }
         if let Some(effects) = self.drag_moved(x, y) {
             return effects;
         }
@@ -208,10 +218,12 @@ impl OsWindow {
 
     pub fn on_cursor_left(&mut self) -> Vec<Effect> {
         self.cursor_inside = false;
+        let dialog_changed = self.dialog_hover.take().is_some();
         let header_changed = self.update_header_hover(self.cursor.0, self.cursor.1);
         let spell_closed = self.leave_spell_word() | self.leave_link();
         let title_changed = self.leave_title_bar();
         if self.model.hover_changed(HoverTarget::None)
+            || dialog_changed
             || header_changed
             || spell_closed
             || title_changed
@@ -237,6 +249,10 @@ impl OsWindow {
     }
 
     fn on_press(&mut self, button: MouseButton, x: f64, y: f64) -> Vec<Effect> {
+        if let Some(effects) = self.dialog_press(button, x, y) {
+            // La modale prend la souris, barre de titre et bords compris.
+            return effects;
+        }
         if self.edge_press(button, x, y) {
             // Le système prend la souris : un glisser d'onglet ou de panneau
             // en cours ne verrait jamais son relâchement.
@@ -318,6 +334,13 @@ impl OsWindow {
     }
 
     fn on_release(&mut self, button: MouseButton, x: f64, y: f64) -> Vec<Effect> {
+        if self.model.pending_close.is_some() {
+            // La modale prend la souris ; un programme qui avait reçu
+            // l'appui reçoit tout de même le relâchement.
+            self.dragging = false;
+            self.release_held(x, y);
+            return Vec::new();
+        }
         if let Some(effects) = self.title_release(button, x, y) {
             return effects;
         }

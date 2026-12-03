@@ -68,7 +68,7 @@ impl OsWindow {
         self.set_cursor_icon(icon);
     }
 
-    fn set_cursor_icon(&mut self, icon: CursorIcon) {
+    pub(crate) fn set_cursor_icon(&mut self, icon: CursorIcon) {
         if icon != self.cursor_icon {
             self.cursor_icon = icon;
             self.window.set_cursor(icon);

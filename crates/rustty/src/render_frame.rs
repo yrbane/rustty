@@ -125,6 +125,8 @@ pub enum Pass {
     Size(SizeKey),
     Overlay,
     Menu,
+    /// La boîte de confirmation, au-dessus du fond flouté.
+    Modal,
 }
 
 pub fn pass_order(base: SizeKey, keys: impl IntoIterator<Item = SizeKey>) -> Vec<Pass> {
@@ -132,7 +134,25 @@ pub fn pass_order(base: SizeKey, keys: impl IntoIterator<Item = SizeKey>) -> Vec
     passes.extend(keys.into_iter().filter(|k| *k != base).map(Pass::Size));
     passes.push(Pass::Overlay);
     passes.push(Pass::Menu);
+    passes.push(Pass::Modal);
     passes
+}
+
+/// Où une passe dessine : la texture de scène (floutée ensuite) ou la
+/// surface de la fenêtre.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Target {
+    Scene,
+    Surface,
+}
+
+/// Sans modale tout va à la surface ; avec, la fenêtre entière part dans la
+/// scène et seuls les surgissants et la boîte se posent sur le flou.
+pub fn pass_target(pass: Pass, modal: bool) -> Target {
+    match pass {
+        Pass::Base | Pass::Size(_) | Pass::Overlay if modal => Target::Scene,
+        _ => Target::Surface,
+    }
 }
 
 #[cfg(test)]
@@ -145,7 +165,22 @@ mod tests {
         let passes = pass_order(base, [SizeKey::of(14.0)]);
         let pos = |p: Pass| passes.iter().position(|x| *x == p).unwrap();
         assert!(pos(Pass::Menu) > pos(Pass::Overlay));
-        assert_eq!(passes.last(), Some(&Pass::Menu));
+        assert!(pos(Pass::Modal) > pos(Pass::Menu));
+        assert_eq!(passes.last(), Some(&Pass::Modal));
+    }
+
+    #[test]
+    fn only_a_modal_sends_the_window_to_the_scene() {
+        let size = Pass::Size(SizeKey::of(14.0));
+        for pass in [Pass::Base, size, Pass::Overlay, Pass::Menu, Pass::Modal] {
+            assert_eq!(pass_target(pass, false), Target::Surface, "{pass:?}");
+        }
+        for pass in [Pass::Base, size, Pass::Overlay] {
+            assert_eq!(pass_target(pass, true), Target::Scene, "{pass:?}");
+        }
+        for pass in [Pass::Menu, Pass::Modal] {
+            assert_eq!(pass_target(pass, true), Target::Surface, "{pass:?}");
+        }
     }
 
     #[test]
@@ -155,15 +190,15 @@ mod tests {
         assert_eq!(passes.first(), Some(&Pass::Base));
         assert_eq!(
             passes.last(),
-            Some(&Pass::Menu),
-            "le menu passe au-dessus du bandeau"
+            Some(&Pass::Modal),
+            "la modale passe au-dessus de tout"
         );
         assert!(passes.contains(&Pass::Overlay));
-        assert_eq!(passes.len(), 5);
+        assert_eq!(passes.len(), 6);
         assert!(passes.contains(&Pass::Size(SizeKey::of(9.0))));
         assert_eq!(
             pass_order(base, [base]),
-            vec![Pass::Base, Pass::Overlay, Pass::Menu],
+            vec![Pass::Base, Pass::Overlay, Pass::Menu, Pass::Modal],
             "la base n'est pas dessinée deux fois"
         );
     }

@@ -1,10 +1,15 @@
 //! La barre d'onglets : disposition en pixels, rectangles cliquables, et sa
 //! traduction en quads et textes pour le renderer. Pur, sans GPU.
 
+mod dialog;
 mod pane_header;
 mod title_bar;
 mod title_fit;
 
+pub use dialog::{
+    DIALOG_HOVER_LIGHTEN, DIALOG_MAX_CELLS, DIALOG_MIN_CELLS, DIALOG_ROW_PAD, DialogButton,
+    DialogLayout, DialogSpec, dialog_chrome, layout_dialog,
+};
 pub use pane_header::{PaneHeaderSpec, pane_header_chrome, pane_header_close_rect};
 pub use title_bar::{
     ButtonLook, TitleBarLayout, TitleBarState, TitleBarStyle, TitleTarget, layout_title_bar,

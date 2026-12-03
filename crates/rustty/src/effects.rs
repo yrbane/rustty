@@ -19,6 +19,16 @@ use crate::window_state::OsWindow;
 
 impl OsWindow {
     pub fn run_effects(&mut self, effects: Vec<Effect>, event_loop: &ActiveEventLoop) {
+        self.apply_effects(effects, event_loop);
+        // L'ouverture ou la fermeture de la modale a ses propres suites
+        // (glisser annulé, redessin) ; une fois synchronisée, rien ne suit.
+        let follow_up = self.sync_modal();
+        if !follow_up.is_empty() {
+            self.apply_effects(follow_up, event_loop);
+        }
+    }
+
+    fn apply_effects(&mut self, effects: Vec<Effect>, event_loop: &ActiveEventLoop) {
         for effect in effects {
             match effect {
                 Effect::SpawnTerm { term, cwd_of } => {

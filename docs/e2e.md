@@ -17,7 +17,7 @@ et sur chaque OS avant une release. Lancer `cargo run -p rustty`.
 ## Onglets
 - [ ] `ctrl+shift+t` ouvre un onglet (titre « 2: shell » puis le titre du shell) ; la barre apparaît selon `min_tabs`.
 - [ ] Survol du bouton ✕ : il passe en couleur de survol ; clic : l'onglet se ferme ; clic du milieu sur un titre : idem ; clic sur « + » : nouvel onglet.
-- [ ] `ctrl+shift+q` ferme l'onglet actif ; avec `sleep 100` en cours et `confirm_close_with_running_children = true`, le bandeau de confirmation apparaît ; Échap annule, Entrée ferme.
+- [ ] `ctrl+shift+q` ferme l'onglet actif ; avec `sleep 100` en cours et `confirm_close_with_running_children = true`, la modale de confirmation apparaît (fenêtre floutée et assombrie derrière) ; Échap annule, Entrée ferme.
 - [ ] Dernier onglet fermé : la fenêtre se ferme.
 
 ## Renommage, zoom, icône
@@ -74,7 +74,7 @@ et sur chaque OS avant une release. Lancer `cargo run -p rustty`.
 
 ## Correctifs des tâches 8 à 11 (plan 8)
 Menu contextuel
-- [ ] Un bandeau (erreur de config, confirmation) reste visible sous le menu ouvert, qui ne le recouvre pas.
+- [ ] Un bandeau d'erreur de config reste visible sous le menu ouvert, qui ne le recouvre pas.
 - [ ] Menu ouvert : le curseur de la souris et la surbrillance de l'entrée survolée suivent le pointeur.
 - [ ] Fenêtre très étroite : les libellés du menu sont tronqués avec `…`, sans débordement.
 - [ ] Menu ouvert, clic droit ailleurs dans la fenêtre : le menu se rouvre à la nouvelle position.
@@ -176,7 +176,7 @@ Affichage
 
 Boutons
 - [ ] Réduire : la fenêtre va dans la barre des tâches. Agrandir : la fenêtre remplit l'écran et l'icône devient « restaurer » ; cliquer de nouveau restaure. Agrandir par le bureau (double clic du système, raccourci du WM) met aussi l'icône à jour.
-- [ ] Fermer sans programme en cours : la fenêtre se ferme. Avec `sleep 1000` lancé : la bannière de confirmation apparaît ; `Entrée` ferme, `Échap` annule.
+- [ ] Fermer sans programme en cours : la fenêtre se ferme. Avec `sleep 1000` lancé : la modale « Quitter rustty ? » apparaît ; `Entrée` ou le bouton « Quitter » ferme, `Échap` ou « Annuler » annule.
 - [ ] Appuyer sur une pastille, glisser hors d'elle, relâcher : rien ne se passe. Clic droit ou du milieu sur une pastille : rien.
 - [ ] À gauche : cinq icônes grises (engrenage, palette, dossier, A−, A+) ; les survoler éclaircit l'icône sur un fond blanc translucide. Le carré d'agrandir reste bien à l'intérieur de sa pastille.
 - [ ] Réglages : le fichier de configuration s'ouvre dans `code` (clé `editor` par défaut). Sans fichier (`mv ~/.config/rustty/rustty.toml /tmp/`), il est créé depuis le modèle complet puis ouvert ; un fichier existant n'est jamais réécrit.
@@ -194,7 +194,7 @@ Boutons
 Titre et couleur
 - [ ] Double clic sur le titre : la barre montre un tampon pré-rempli du nom de fenêtre (vide la première fois) suivi de `▌` ; taper `deploy` puis Entrée : la barre et la barre des tâches du bureau (`alt+tab`) affichent « deploy — rustty X ». Pendant la saisie, le titre du bureau montre aussi le tampon et le curseur.
 - [ ] Échap pendant la saisie : l'ancien nom reste. Vider le nom puis Entrée : retour au titre du shell (ou au nom de l'onglet s'il en a un). Plus de 64 caractères : la saisie s'arrête à 64.
-- [ ] Pendant la bannière de confirmation de fermeture (`sleep 1000` puis fermer) : double clic sur le titre, `ctrl+shift+alt+w` ou « Renommer » n'ouvrent rien ; Entrée et Échap restent à la confirmation.
+- [ ] Pendant la modale de confirmation de fermeture (`sleep 1000` puis fermer) : double clic sur le titre, `ctrl+shift+alt+w` ou « Renommer » n'ouvrent rien ; Entrée et Échap restent à la confirmation.
 - [ ] `ctrl+shift+alt+w` ouvre la même saisie ; cliquer un panneau ou la barre pendant la saisie l'annule. Un simple clic sur le titre ne fait rien ; deux clics espacés de plus d'un demi-seconde non plus.
 - [ ] Un nom de fenêtre prime sur le nom d'onglet et sur le titre du shell (`printf '\e]0;coucou\a'` ne change plus la barre).
 - [ ] Bouton couleur : le nuancier s'ouvre juste sous le bouton, douze pastilles nommées, puis « Par défaut » et « Couleur du fichier ». Cliquer « Bleu » : le fond de la barre devient bleu (titre et icônes d'outils restent lisibles), onglets et panneaux ne bougent pas. Échap ou un clic ailleurs ferme le nuancier ; `[keys]` `"ctrl+shift+alt+c" = "pick_titlebar_color"` l'ouvre au clavier.
@@ -220,6 +220,19 @@ Configuration à chaud
 - [ ] `enabled = false` puis sauvegarde : les décorations du système reviennent, la barre disparaît, onglets et panneaux remontent ; `enabled = true` : l'inverse. `height`, couleurs, `visible` des boutons : pris en compte au rechargement.
 - [ ] A− puis A+ : la police du panneau actif perd puis reprend un point, les autres panneaux ne bougent pas ; survoler un autre panneau ne change pas la cible (la souris est sur la barre) ; `ctrl+0` rend la taille configurée ; `[titlebar.buttons.font_bigger] visible = false` retire le bouton et le titre gagne la place.
 - [ ] `[keys]` `"ctrl+shift+m" = "minimize_window"` et `"ctrl+shift+u" = "toggle_maximize"` : les raccourcis agissent comme les pastilles.
+
+## Modale de confirmation
+
+Prérequis : `confirm_close_with_running_children = true` (défaut) et `sleep 1000` dans le panneau visé.
+
+- [ ] Fermer le panneau (`ctrl+shift+w`, ✕ du bandeau, menu) : la fenêtre entière (onglets, barre de titre, panneaux, images) est floutée et assombrie ; une boîte centrée dit « Fermer ce panneau ? Un programme y tourne encore. », avec l'aide « Entrée pour confirmer, Échap pour annuler » et les boutons « Annuler » puis « Fermer ». Aucun bandeau jaune en bas.
+- [ ] Les textes diffèrent selon la demande : « Fermer cet onglet ? … », « Fermer les autres onglets ? … » (menu de l'onglet), « Quitter rustty ? Des programmes tournent encore. » avec un bouton « Quitter » (croix, alt+F4, pastille).
+- [ ] Survoler « Fermer » ou « Annuler » l'éclaircit ; le curseur est la flèche ordinaire partout. Clic gauche sur « Fermer » : le panneau se ferme ; sur « Annuler » : tout redevient net, le programme continue.
+- [ ] Clic (gauche, droit, milieu) hors des boutons, molette, clic sur un onglet, sur la barre de titre, sur une pastille, sur un bord de fenêtre (le redimensionnement à la souris attend la fermeture de la modale) : rien ne se passe, la modale reste. Taper du texte : rien n'atteint le shell.
+- [ ] Ouvrir la modale au clavier pendant qu'un onglet ou un panneau est en cours de glisser : le glisser est annulé, l'aperçu disparaît, rien n'est déposé au relâchement. La souris sur un lien (curseur main) au moment de l'ouverture : la flèche revient aussitôt ; après Échap, le curseur reprend la forme de ce qu'il survole sans bouger la souris.
+- [ ] Redimensionner la fenêtre pendant la modale : le flou suit la nouvelle taille, la boîte reste centrée. Fenêtre très étroite : la boîte laisse une cellule de chaque côté et le message se termine par « … ».
+- [ ] Avec `opacity = 0.8` sur une page claire : le fond flouté reste translucide mais assombri ; la boîte est opaque.
+- [ ] Une erreur de configuration affichée (bandeau rouge) pendant la modale : le bandeau est flouté avec le reste et réapparaît net après Échap.
 
 ## Liens (jalon 1)
 Prérequis : `[links]` par défaut (`click = "ctrl"`).

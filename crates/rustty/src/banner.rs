@@ -1,5 +1,5 @@
-//! Bandeau d'une ligne en bas de fenêtre : erreur de configuration,
-//! confirmation de fermeture, shell terminé. Pur : produit du Chrome.
+//! Bandeau d'une ligne en bas de fenêtre : erreur de configuration, shell
+//! terminé. Pur : produit du Chrome.
 
 use rustty_render::{CellMetrics, Chrome, ChromeQuad, ChromeText, Palette, PixelRect, Rgba};
 use unicode_width::UnicodeWidthStr;
@@ -12,7 +12,6 @@ const BANNER_PADDING: u32 = rustty_render::TAB_BAR_PADDING;
 pub enum BannerKind {
     Error,
     Info,
-    Confirm,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -35,13 +34,6 @@ impl Banner {
             text: text.into(),
         }
     }
-
-    pub fn confirm(text: impl Into<String>) -> Self {
-        Self {
-            kind: BannerKind::Confirm,
-            text: text.into(),
-        }
-    }
 }
 
 pub fn banner_height(metrics: CellMetrics) -> u32 {
@@ -51,7 +43,6 @@ pub fn banner_height(metrics: CellMetrics) -> u32 {
 fn band_color(kind: BannerKind, palette: &Palette) -> Rgba {
     match kind {
         BannerKind::Error => palette.ansi[1],
-        BannerKind::Confirm => palette.ansi[3],
         BannerKind::Info => palette.ansi[4],
     }
 }
@@ -153,8 +144,8 @@ mod tests {
             p.ansi[4]
         );
         assert_eq!(
-            banner_chrome(&Banner::confirm("c"), 100, 0, metrics(), &p).quads[0].color,
-            p.ansi[3]
+            banner_chrome(&Banner::error("e"), 100, 0, metrics(), &p).quads[0].color,
+            p.ansi[1]
         );
     }
 

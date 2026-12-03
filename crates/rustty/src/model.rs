@@ -67,8 +67,15 @@ pub enum CloseRequest {
     Window,
 }
 
-const CONFIRM_TEXT: &str =
-    "Des programmes tournent encore — Entrée pour fermer, Échap pour annuler";
+/// Ce que la modale de confirmation affiche pour une demande de fermeture.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConfirmPrompt {
+    pub message: &'static str,
+    pub hint: &'static str,
+    pub confirm_label: &'static str,
+}
+
+const CONFIRM_HINT: &str = "Entrée pour confirmer, Échap pour annuler";
 
 pub struct Model {
     pub workspace: Workspace,
@@ -110,10 +117,34 @@ impl Model {
     }
 
     pub fn banner(&self) -> Option<Banner> {
-        if self.pending_close.is_some() {
-            return Some(Banner::confirm(CONFIRM_TEXT));
-        }
         self.notice.clone()
+    }
+
+    /// Le texte de la modale pendant une demande de fermeture, `None` sinon.
+    pub fn confirm_prompt(&self) -> Option<ConfirmPrompt> {
+        let (message, confirm_label) = match self.pending_close? {
+            CloseRequest::Term(_) => (
+                "Fermer ce panneau ? Un programme y tourne encore.",
+                "Fermer",
+            ),
+            CloseRequest::Tab(_) => (
+                "Fermer cet onglet ? Des programmes y tournent encore.",
+                "Fermer",
+            ),
+            CloseRequest::OtherTabs(_) => (
+                "Fermer les autres onglets ? Des programmes y tournent encore.",
+                "Fermer",
+            ),
+            CloseRequest::Window => (
+                "Quitter rustty ? Des programmes tournent encore.",
+                "Quitter",
+            ),
+        };
+        Some(ConfirmPrompt {
+            message,
+            hint: CONFIRM_HINT,
+            confirm_label,
+        })
     }
 
     pub fn is_dead(&self, term: TermId) -> bool {
