@@ -93,14 +93,16 @@ horizontal, `shift+flèches` focus, `ctrl+flèches` redimensionner, `ctrl+shift+
   défaut), on tire la fenêtre par la barre (au-delà de 4 px ; en dessous,
   c'est un clic sans effet) ; les pastilles de droite réduisent, agrandissent
   ou restaurent, et ferment la fenêtre avec la même confirmation que la croix
-  du système quand un programme tourne encore. À gauche, trois icônes
+  du système quand un programme tourne encore. À gauche, cinq icônes
   Material : réglages ouvre le fichier de configuration dans l'éditeur (créé
   depuis le modèle s'il manque), dossier ouvre le dossier courant du panneau
   actif dans l'explorateur, couleur ouvre un nuancier sous le bouton : une
   pastille colore le fond de la barre pour la session, « Couleur du fichier »
   retire cette couleur, « Par défaut » l'écrit dans `[titlebar] background`
   de la configuration sans toucher au reste du fichier (commentaires, ordre
-  et formatage conservés). Double-cliquer le titre (ou `ctrl+shift+alt+w`)
+  et formatage conservés) ; A− et A+ réduisent et agrandissent la police du
+  panneau actif, d'un point par clic, comme `ctrl+moins` et `ctrl+plus`
+  (`ctrl+0` rend la taille configurée). Double-cliquer le titre (ou `ctrl+shift+alt+w`)
   renomme la fenêtre en place : Entrée valide, Échap annule, un nom vide
   rend le titre du shell. Les huit bords et coins
   redimensionnent la fenêtre (marge `resize_border`, curseur adapté), sauf
@@ -216,8 +218,8 @@ l'ouvreur du bureau), `file_manager` (explorateur du bouton dossier, même
 découpage ; vide : l'ouvreur du bureau), style commun des boutons `[titlebar.button]` (`size`,
 fond, bordure, rayon, couleur d'icône et leurs variantes au survol) et
 surcharges par bouton `[titlebar.buttons.<nom>]` avec `visible` : à gauche
-`settings`, `color`, `folder` (icônes plates, assombries comme le titre sur un
-fond clair), à droite `minimize`, `maximize`, `close` (pastilles rondes par
+`settings`, `color`, `folder`, `font_smaller`, `font_bigger` (icônes plates,
+assombries comme le titre sur un fond clair), à droite `minimize`, `maximize`, `close` (pastilles rondes par
 défaut). Les couleurs acceptent un alpha (`"#rrggbbaa"`). Actions clavier
 `minimize_window`, `toggle_maximize`, `open_config`, `open_cwd` et
 `pick_titlebar_color` (sans raccourci par défaut), `rename_window`

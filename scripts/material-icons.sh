@@ -1,7 +1,7 @@
 #!/bin/bash
 # Régénère la police d'icônes de la barre de titre : Material Symbols Rounded
 # (Apache 2.0) instanciée en poids 400, sans remplissage, puis réduite aux
-# sept glyphes utilisés. Outils : python3 (venv jetable avec fonttools).
+# neuf glyphes utilisés. Outils : python3 (venv jetable avec fonttools).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -9,7 +9,7 @@ base='https://github.com/google/material-design-icons/raw/master'
 font_url="$base/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf"
 codepoints_url="$base/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.codepoints"
 license_url="$base/LICENSE"
-names="settings palette folder_open remove crop_square filter_none close"
+names="settings palette folder_open text_decrease text_increase remove crop_square filter_none close"
 out=crates/rustty-render/assets/MaterialSymbolsRounded-subset.ttf
 license=crates/rustty-render/assets/LICENSE-MaterialSymbols
 
@@ -26,7 +26,7 @@ for url, name in ((font, "full.ttf"), (codepoints, "codepoints"), (license, "LIC
     urllib.request.urlretrieve(url, f"{work}/{name}")
 EOF
 
-# Codepoints des sept icônes, depuis le fichier « nom hexa » du dépôt.
+# Codepoints des neuf icônes, depuis le fichier « nom hexa » du dépôt.
 unicodes=""
 for name in $names; do
     hex=$(awk -v n="$name" '$1 == n { print $2 }' "$work/codepoints")

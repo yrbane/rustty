@@ -19,6 +19,15 @@ fn maximize_button_restores_when_maximized() {
         vec![Effect::OpenConfig]
     );
     assert_eq!(button_effects(TitleButton::Folder), vec![Effect::OpenCwd]);
+    assert_eq!(
+        button_effects(TitleButton::FontSmaller),
+        vec![Effect::FontSize(FontChange::Decrease)],
+        "même effet que decrease_font_size"
+    );
+    assert_eq!(
+        button_effects(TitleButton::FontBigger),
+        vec![Effect::FontSize(FontChange::Increase)]
+    );
     assert!(button_effects(TitleButton::Color).is_empty(), "jalon 3");
     assert!(
         button_effects(TitleButton::Close).is_empty(),

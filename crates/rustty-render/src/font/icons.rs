@@ -1,12 +1,12 @@
 //! Police d'icônes de la barre de titre : Material Symbols Rounded réduite
-//! aux sept glyphes utilisés (voir `scripts/material-icons.sh`). Face dédiée,
+//! aux neuf glyphes utilisés (voir `scripts/material-icons.sh`). Face dédiée,
 //! rastérisée à la taille de chaque icône et jamais mêlée aux replis système.
 
 use std::sync::Arc;
 
 use super::loader::{FaceData, glyph_in};
 
-/// Material Symbols Rounded, poids 400, sans remplissage, sept glyphes.
+/// Material Symbols Rounded, poids 400, sans remplissage, neuf glyphes.
 pub const ICON_FONT: &[u8] = include_bytes!("../../assets/MaterialSymbolsRounded-subset.ttf");
 
 /// Les codepoints Material des icônes, dans la zone à usage privé.
@@ -14,14 +14,18 @@ pub mod glyphs {
     pub const SETTINGS: char = '\u{e8b8}';
     pub const PALETTE: char = '\u{e40a}';
     pub const FOLDER_OPEN: char = '\u{e2c8}';
+    pub const TEXT_DECREASE: char = '\u{eadd}';
+    pub const TEXT_INCREASE: char = '\u{eae2}';
     pub const REMOVE: char = '\u{e15b}';
     pub const CROP_SQUARE: char = '\u{e3c6}';
     pub const FILTER_NONE: char = '\u{e3e0}';
     pub const CLOSE: char = '\u{e5cd}';
-    pub const ALL: [char; 7] = [
+    pub const ALL: [char; 9] = [
         SETTINGS,
         PALETTE,
         FOLDER_OPEN,
+        TEXT_DECREASE,
+        TEXT_INCREASE,
         REMOVE,
         CROP_SQUARE,
         FILTER_NONE,
@@ -55,7 +59,7 @@ impl IconFace {
         &self.face
     }
 
-    /// `None` hors des sept glyphes : aucun repli.
+    /// `None` hors des neuf glyphes : aucun repli.
     pub fn glyph_id(&self, ch: char) -> Option<u16> {
         glyph_in(&self.face, ch)
     }
@@ -77,6 +81,6 @@ mod tests {
     fn the_subset_holds_nothing_else() {
         let face = IconFace::new();
         assert_eq!(face.glyph_id('a'), None);
-        assert_eq!(face.glyph_id('\u{e000}'), None, "zone privée hors des sept");
+        assert_eq!(face.glyph_id('\u{e000}'), None, "zone privée hors des neuf");
     }
 }

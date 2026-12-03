@@ -4,6 +4,12 @@ Toutes les évolutions notables de rustty sont consignées ici. Le format suit
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet respecte
 [SemVer](https://semver.org/lang/fr/).
 
+## 0.1.0-alpha.196 — 2026-12-03 · « Barre de titre : boutons de taille de police »
+
+- Deux boutons de plus à gauche de la barre de titre, après le dossier : A− (`text_decrease`) et A+ (`text_increase`) réduisent et agrandissent la police du panneau actif d'un point par clic, exactement comme `decrease_font_size` et `increase_font_size` (`ctrl+moins`, `ctrl+plus`) ; `ctrl+0` rend la taille configurée.
+- Tables `[titlebar.buttons.font_smaller]` et `[titlebar.buttons.font_bigger]` : `visible` et toutes les clés de `[titlebar.button]`, bornes validées sous leur nom ; masquer un bouton rend sa place au titre.
+- Police d'icônes Material régénérée avec neuf glyphes ; images de référence de la barre et de la fenêtre mises à jour.
+
 ## 0.1.0-alpha.195 — 2026-12-03 · « Contraste minimal du texte »
 
 - `[colors] minimum_contrast` (`3.0` par défaut, `1.0` désactive, jusqu'à `21.0`) : l'avant-plan de chaque cellule de texte est rapproché du blanc (thème sombre) ou du noir (thème clair), en lumière linéaire pour garder sa teinte, juste assez pour atteindre ce rapport de contraste WCAG avec son fond. Les lignes atténuées (SGR 2) et grises de Claude Code, illisibles sur une fenêtre translucide, redeviennent lisibles.

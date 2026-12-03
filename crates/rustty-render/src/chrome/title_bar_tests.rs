@@ -20,11 +20,11 @@ fn metrics() -> CellMetrics {
 fn style_scales_logical_sizes_to_physical() {
     let s = TitleBarStyle::from_config(&rustty_config::TitleBar::default(), 2.0);
     assert_eq!((s.height, s.padding, s.spacing), (56, 12, 8));
-    assert_eq!(s.buttons.len(), 6, "les six boutons");
+    assert_eq!(s.buttons.len(), 8, "les huit boutons");
     assert_eq!(s.buttons[0].1.size, 44, "réglages : bouton commun de 22");
     assert_eq!(s.buttons[0].1.radius, 10);
-    assert_eq!(s.buttons[3].1.size, 28, "réduire : pastille de 14");
-    assert_eq!(s.buttons[3].1.radius, 14);
+    assert_eq!(s.buttons[5].1.size, 28, "réduire : pastille de 14");
+    assert_eq!(s.buttons[5].1.radius, 14);
     assert_eq!(s.icon_size, 28);
     assert_eq!(title_bar_height(&s), 57, "hauteur plus le séparateur");
 }
@@ -41,6 +41,8 @@ fn window_controls_sit_at_the_right_in_order() {
             TitleButton::Settings,
             TitleButton::Color,
             TitleButton::Folder,
+            TitleButton::FontSmaller,
+            TitleButton::FontBigger,
             TitleButton::Minimize,
             TitleButton::Maximize,
             TitleButton::Close
@@ -49,12 +51,14 @@ fn window_controls_sit_at_the_right_in_order() {
     assert_eq!(l.buttons[0].1, PixelRect::new(6, 3, 22, 22), "réglages");
     assert_eq!(l.buttons[1].1.x, 32, "couleur");
     assert_eq!(l.buttons[2].1.x, 58, "dossier");
-    let close = l.buttons[5].1;
+    assert_eq!(l.buttons[3].1.x, 84, "police plus petite");
+    assert_eq!(l.buttons[4].1.x, 110, "police plus grande");
+    let close = l.buttons[7].1;
     assert_eq!(close, PixelRect::new(400 - 6 - 14, 7, 14, 14));
-    assert_eq!(l.buttons[4].1.x, close.x - 4 - 14);
+    assert_eq!(l.buttons[6].1.x, close.x - 4 - 14);
     assert_eq!(
         l.title,
-        PixelRect::new(84, 0, l.buttons[3].1.x - 4 - 84, 28)
+        PixelRect::new(136, 0, l.buttons[5].1.x - 4 - 136, 28)
     );
 }
 
@@ -74,7 +78,7 @@ fn hit_test_distinguishes_buttons_title_and_background() {
 #[test]
 fn narrow_window_keeps_buttons_and_drops_the_title() {
     let l = layout_title_bar(20, &style());
-    assert_eq!(l.buttons.len(), 6);
+    assert_eq!(l.buttons.len(), 8);
     assert_eq!(l.title.width, 0);
     assert!(
         l.buttons
@@ -124,6 +128,8 @@ fn hidden_window_control_is_left_out() {
             TitleButton::Settings,
             TitleButton::Color,
             TitleButton::Folder,
+            TitleButton::FontSmaller,
+            TitleButton::FontBigger,
             TitleButton::Maximize,
             TitleButton::Close
         ]
@@ -153,17 +159,17 @@ fn chrome_has_gloss_hover_and_centered_title() {
     let close = c
         .shapes
         .iter()
-        .find(|sh| sh.rect == l.buttons[5].1)
+        .find(|sh| sh.rect == l.buttons[7].1)
         .unwrap();
-    assert_eq!(close.style.fill, s.buttons[5].1.hover_background);
-    assert_eq!(close.style.border, s.buttons[5].1.hover_border);
+    assert_eq!(close.style.fill, s.buttons[7].1.hover_background);
+    assert_eq!(close.style.border, s.buttons[7].1.hover_border);
     assert_eq!(close.style.radius, 7.0);
     let minimize = c
         .shapes
         .iter()
-        .find(|sh| sh.rect == l.buttons[3].1)
+        .find(|sh| sh.rect == l.buttons[5].1)
         .unwrap();
-    assert_eq!(minimize.style.fill, s.buttons[3].1.background);
+    assert_eq!(minimize.style.fill, s.buttons[5].1.background);
     let title = c.texts.iter().find(|t| t.text == "zsh — rustty").unwrap();
     assert_eq!(title.x, l.title.x + (l.title.width - 12 * 8) / 2);
     assert_eq!(title.y, (28 - 16) / 2);
@@ -171,12 +177,12 @@ fn chrome_has_gloss_hover_and_centered_title() {
     assert!(
         c.icons
             .iter()
-            .any(|i| i.ch == glyphs::CLOSE && i.color == s.buttons[5].1.hover_icon)
+            .any(|i| i.ch == glyphs::CLOSE && i.color == s.buttons[7].1.hover_icon)
     );
     assert!(
         c.icons
             .iter()
-            .any(|i| i.ch == glyphs::CROP_SQUARE && i.color == s.buttons[4].1.icon)
+            .any(|i| i.ch == glyphs::CROP_SQUARE && i.color == s.buttons[6].1.icon)
     );
 }
 
@@ -289,17 +295,17 @@ fn icons_never_exceed_four_fifths_of_their_button() {
     let s = style();
     let c = title_bar_chrome(&layout_title_bar(400, &s), &s, state, metrics());
     assert!(
-        c.icons.iter().skip(3).all(|i| i.size == 11),
+        c.icons.iter().skip(5).all(|i| i.size == 11),
         "pastilles de 14 px : icônes à 11 px, pas icon_size"
     );
     assert!(
-        c.icons.iter().take(3).all(|i| i.size == 14),
+        c.icons.iter().take(5).all(|i| i.size == 14),
         "boutons d'outils de 22 px : icon_size"
     );
     let s = TitleBarStyle::from_config(&TitleBar::default(), 2.0);
     let c = title_bar_chrome(&layout_title_bar(800, &s), &s, state, metrics());
     assert!(
-        c.icons.iter().skip(3).all(|i| i.size == 22),
+        c.icons.iter().skip(5).all(|i| i.size == 22),
         "28 px → 22 px"
     );
     let mut s = style();
@@ -314,6 +320,8 @@ fn hidden_tool_buttons_free_the_title_zone() {
     cfg.buttons.settings.visible = false;
     cfg.buttons.color.visible = false;
     cfg.buttons.folder.visible = false;
+    cfg.buttons.font_smaller.visible = false;
+    cfg.buttons.font_bigger.visible = false;
     let l = layout_title_bar(400, &TitleBarStyle::from_config(&cfg, 1.0));
     assert_eq!(l.buttons.len(), 3);
     assert_eq!(l.title.x, 6 + 4, "comme au jalon 1");
@@ -340,6 +348,8 @@ fn icons_use_the_material_glyphs() {
             glyphs::SETTINGS,
             glyphs::PALETTE,
             glyphs::FOLDER_OPEN,
+            glyphs::TEXT_DECREASE,
+            glyphs::TEXT_INCREASE,
             glyphs::REMOVE,
             glyphs::FILTER_NONE,
             glyphs::CLOSE
@@ -368,7 +378,7 @@ fn light_background_darkens_title_and_tool_icons() {
     assert_eq!(c.icons[0].color, DARK_TITLE, "réglages sur fond clair");
     assert_eq!(c.texts[0].color, DARK_TITLE, "titre sur fond clair");
     assert_eq!(
-        c.icons[5].color, s.buttons[5].1.hover_icon,
+        c.icons[7].color, s.buttons[7].1.hover_icon,
         "fermer garde son style"
     );
 }

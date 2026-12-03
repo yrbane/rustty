@@ -122,7 +122,7 @@ fn icon_glyphs_scale_with_the_icon_size_not_the_text_size() {
     assert_eq!(
         r.icon_instance(&ctx, &icon('a', 14)),
         None,
-        "la face d'icônes ne couvre que les sept glyphes"
+        "la face d'icônes ne couvre que les neuf glyphes"
     );
 }
 

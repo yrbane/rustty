@@ -74,8 +74,9 @@ hover_background = "#ffffff1a"
 hover_border_color = "#00000000"
 hover_icon_color = "#ffffff"
 
-# Boutons, de gauche à droite : settings, color, folder, puis minimize,
-# maximize, close. Chaque table accepte visible et les clés de [titlebar.button].
+# Boutons, de gauche à droite : settings, color, folder, font_smaller,
+# font_bigger, puis minimize, maximize, close. Chaque table accepte visible et
+# les clés de [titlebar.button].
 [titlebar.buttons.settings]
 visible = true
 
@@ -83,6 +84,14 @@ visible = true
 visible = true
 
 [titlebar.buttons.folder]
+visible = true
+
+# Police du panneau actif, un point par clic (comme decrease_font_size et
+# increase_font_size).
+[titlebar.buttons.font_smaller]
+visible = true
+
+[titlebar.buttons.font_bigger]
 visible = true
 
 # Les trois boutons de fenêtre ont un préréglage : pastille ronde (size = 14,
@@ -274,6 +283,8 @@ mod tests {
             "[titlebar.button]",
             "hover_icon_color",
             "[titlebar.buttons.close]",
+            "[titlebar.buttons.font_smaller]",
+            "[titlebar.buttons.font_bigger]",
             "[tabs]",
             "position",
             "min_tabs",

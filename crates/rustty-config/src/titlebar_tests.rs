@@ -100,3 +100,31 @@ fn icon_size_and_external_commands_have_the_spec_defaults() {
         (20, "", "nautilus")
     );
 }
+
+#[test]
+fn font_buttons_are_tools_configured_like_the_others() {
+    assert_eq!(TitleButton::ALL.len(), 8);
+    assert_eq!(
+        TitleButton::ALL[3..5],
+        [TitleButton::FontSmaller, TitleButton::FontBigger],
+        "après le dossier, avant les boutons de fenêtre"
+    );
+    assert!(!TitleButton::FontSmaller.is_window_control());
+    assert!(!TitleButton::FontBigger.is_window_control());
+    let t = TitleBar::default();
+    assert!(t.button_visible(TitleButton::FontSmaller));
+    assert_eq!(t.button_style(TitleButton::FontBigger), t.button);
+    let c = Config::from_str(
+        "[titlebar.buttons.font_bigger]\nvisible = false\n[titlebar.buttons.font_smaller]\nradius = 3\n",
+    )
+    .unwrap();
+    assert!(!c.titlebar.button_visible(TitleButton::FontBigger));
+    assert!(c.titlebar.button_visible(TitleButton::FontSmaller));
+    assert_eq!(c.titlebar.button_style(TitleButton::FontSmaller).radius, 3);
+    let err = Config::from_str("[titlebar.buttons.font_bigger]\nradius = 99\n").unwrap_err();
+    assert!(
+        err.to_string()
+            .contains("titlebar.buttons.font_bigger.radius"),
+        "{err}"
+    );
+}

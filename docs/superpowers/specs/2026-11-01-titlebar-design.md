@@ -161,7 +161,7 @@ contextuel et annule un renommage d'onglet en cours, comme un appui ailleurs.
   les images de référence existantes (`tests/golden/tab_bar.png`) ne bougent
   pas.
 - **Icônes.** Police `crates/rustty-render/assets/MaterialSymbolsRounded-subset.ttf`
-  (Apache 2.0, `LICENSE-MaterialSymbols` à côté), réduite aux sept glyphes utilisés, régénérée par
+  (Apache 2.0, `LICENSE-MaterialSymbols` à côté), réduite aux neuf glyphes utilisés, régénérée par
   `scripts/material-icons.sh` (fonttools dans un venv jetable, comme
   `scripts/icons.sh` pour l'icône d'application). Elle est chargée depuis les
   octets embarqués dans une face **dédiée** : les codepoints Material sont en
