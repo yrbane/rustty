@@ -121,6 +121,16 @@ horizontal, `shift+flèches` focus, `ctrl+flèches` redimensionner, `ctrl+shift+
   jamais transmis aux applications qui captent la souris. Le ✕ du bandeau
   demande confirmation quand un programme tourne dans le panneau, comme la
   fermeture d'un panneau.
+- **Modale de confirmation.** Fermer un panneau, un onglet, les autres
+  onglets ou la fenêtre pendant qu'un programme y tourne encore (avec
+  `confirm_close_with_running_children = true`, le défaut) ouvre une boîte
+  centrée : le message dit ce qui va fermer, « Entrée pour confirmer, Échap
+  pour annuler », et deux boutons « Annuler » / « Fermer » (« Quitter » pour
+  la fenêtre). Derrière, toute la fenêtre est floutée et assombrie par le GPU
+  (deux passes au quart de la taille, puis un voile), et plus rien ne reçoit
+  la souris ni le clavier : clic hors des boutons, molette, onglets, barre de
+  titre et bords sont sans effet tant que la boîte est là. Le flou ne coûte
+  rien quand aucune modale n'est ouverte.
 - **Déplacer un panneau.** On le tire par son bandeau (au-delà de 4 px ; en
   dessous, c'est un clic) : la moitié visée d'un autre panneau (haut, bas,
   gauche ou droite, délimitées par les diagonales) s'éclaire et le panneau s'y
