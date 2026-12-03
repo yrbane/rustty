@@ -1,8 +1,9 @@
 //! Flou du fond derrière une modale. La scène est rendue dans une texture
-//! à la taille de la fenêtre, réduite au quart et floutée en deux passes
-//! (horizontale puis verticale), puis agrandie sur la cible avec un voile
-//! sombre. Les textures ne sont recréées qu'au changement de taille : en
-//! régime établi, composer une image ne crée aucun objet GPU.
+//! à la taille de la fenêtre, réduite au quart (chaque pixel compte),
+//! floutée en deux passes (horizontale puis verticale), puis agrandie sur
+//! la cible avec un voile sombre. Les textures ne sont recréées qu'au
+//! changement de taille : en régime établi, composer une image ne crée
+//! aucun objet GPU ; `release` les rend quand la modale se ferme.
 
 use bytemuck::{Pod, Zeroable};
 use wgpu::util::DeviceExt as _;
@@ -39,15 +40,17 @@ struct Textures {
 }
 
 pub struct Blur {
+    downsample_pipeline: wgpu::RenderPipeline,
     blur_pipeline: wgpu::RenderPipeline,
     composite_pipeline: wgpu::RenderPipeline,
     texture_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     format: wgpu::TextureFormat,
+    downsample: wgpu::Buffer,
     horizontal: wgpu::Buffer,
     vertical: wgpu::Buffer,
     composite: wgpu::Buffer,
-    params_binds: [wgpu::BindGroup; 3],
+    params_binds: [wgpu::BindGroup; 4],
     textures: Option<Textures>,
 }
 
@@ -108,7 +111,8 @@ impl Blur {
                 usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             })
         };
-        let (horizontal, vertical, composite) = (
+        let (downsample, horizontal, vertical, composite) = (
+            buffer("rustty-blur-downsample"),
             buffer("rustty-blur-horizontal"),
             buffer("rustty-blur-vertical"),
             buffer("rustty-blur-composite"),
@@ -123,13 +127,20 @@ impl Blur {
                 }],
             })
         };
-        let params_binds = [bind(&horizontal), bind(&vertical), bind(&composite)];
+        let params_binds = [
+            bind(&downsample),
+            bind(&horizontal),
+            bind(&vertical),
+            bind(&composite),
+        ];
         Self {
+            downsample_pipeline: pipeline("rustty-blur-downsample", "fs_downsample"),
             blur_pipeline: pipeline("rustty-blur-pass", "fs_blur"),
             composite_pipeline: pipeline("rustty-blur-composite", "fs_composite"),
             texture_layout,
             sampler: sampler(device, "rustty-blur", wgpu::FilterMode::Linear),
             format,
+            downsample,
             horizontal,
             vertical,
             composite,
@@ -150,7 +161,7 @@ impl Blur {
             size.1.div_ceil(DOWNSCALE).max(1),
         );
         let texel = [1.0 / reduced.0 as f32, 1.0 / reduced.1 as f32];
-        let write = |buffer: &wgpu::Buffer, direction: [f32; 2]| {
+        let write = |buffer: &wgpu::Buffer, texel: [f32; 2], direction: [f32; 2]| {
             let params = Params {
                 texel,
                 direction,
@@ -160,8 +171,14 @@ impl Blur {
             ctx.queue
                 .write_buffer(buffer, 0, bytemuck::bytes_of(&params));
         };
-        write(&self.horizontal, [1.0, 0.0]);
-        write(&self.vertical, [0.0, 1.0]);
+        // La réduction lit la scène : son pas est un pixel de scène.
+        write(
+            &self.downsample,
+            [1.0 / size.0 as f32, 1.0 / size.1 as f32],
+            [0.0, 0.0],
+        );
+        write(&self.horizontal, texel, [1.0, 0.0]);
+        write(&self.vertical, texel, [0.0, 1.0]);
         self.textures = Some(Textures {
             size,
             scene: self.target(ctx, "rustty-blur-scene", size),
@@ -204,6 +221,11 @@ impl Blur {
         Target { view, bind }
     }
 
+    /// Rend les textures ; le prochain `ensure_size` les recrée.
+    pub fn release(&mut self) {
+        self.textures = None;
+    }
+
     /// La cible où dessiner la scène à flouter. Appeler `ensure_size` avant.
     pub fn scene_view(&self) -> &wgpu::TextureView {
         &self
@@ -232,7 +254,7 @@ impl Blur {
             });
         let passes = [
             (
-                &self.blur_pipeline,
+                &self.downsample_pipeline,
                 &textures.scene,
                 &textures.half_a.view,
                 0,
@@ -243,7 +265,13 @@ impl Blur {
                 &textures.half_b.view,
                 1,
             ),
-            (&self.composite_pipeline, &textures.half_b, target, 2),
+            (
+                &self.blur_pipeline,
+                &textures.half_b,
+                &textures.half_a.view,
+                2,
+            ),
+            (&self.composite_pipeline, &textures.half_a, target, 3),
         ];
         for (pipeline, source, dest, params) in passes {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {

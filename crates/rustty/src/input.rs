@@ -218,10 +218,12 @@ impl OsWindow {
 
     pub fn on_cursor_left(&mut self) -> Vec<Effect> {
         self.cursor_inside = false;
+        let dialog_changed = self.dialog_hover.take().is_some();
         let header_changed = self.update_header_hover(self.cursor.0, self.cursor.1);
         let spell_closed = self.leave_spell_word() | self.leave_link();
         let title_changed = self.leave_title_bar();
         if self.model.hover_changed(HoverTarget::None)
+            || dialog_changed
             || header_changed
             || spell_closed
             || title_changed
@@ -332,6 +334,13 @@ impl OsWindow {
     }
 
     fn on_release(&mut self, button: MouseButton, x: f64, y: f64) -> Vec<Effect> {
+        if self.model.pending_close.is_some() {
+            // La modale prend la souris ; un programme qui avait reçu
+            // l'appui reçoit tout de même le relâchement.
+            self.dragging = false;
+            self.release_held(x, y);
+            return Vec::new();
+        }
         if let Some(effects) = self.title_release(button, x, y) {
             return effects;
         }

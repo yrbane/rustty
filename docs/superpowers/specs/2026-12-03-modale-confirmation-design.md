@@ -125,11 +125,13 @@ par taille de police) :
   de la vue de surface) et deux textures ping-pong au quart (`⌈w/4⌉ × ⌈h/4⌉`).
 - `Blur::scene_view() -> &TextureView` : la cible que les passes habituelles
   dessinent à la place de la surface.
-- `Blur::composite(ctx, target: &TextureView, veil: f32)` : trois passes à
-  triangle plein écran : scène → A (réduction ×4 et flou horizontal, 9 taps
-  gaussiens, pas de 1 texel de A), A → B (flou vertical), B → `target`
-  (agrandissement bilinéaire, `rgb × (1 − veil)`, alpha élevé vers 1 de
-  `veil`). Avec `veil = 0` et un radius nul, un aplat ressort inchangé.
+- `Blur::composite(ctx, target: &TextureView, veil: f32)` : quatre passes à
+  triangle plein écran : scène → A (réduction ×4 où chaque pixel de scène
+  compte : quatre lectures bilinéaires à ±1 px du centre du bloc), A → B
+  (flou horizontal, 9 taps gaussiens, pas de 1 texel), B → A (flou
+  vertical), A → `target` (agrandissement bilinéaire, `rgb × (1 − veil)`,
+  alpha élevé vers 1 de `veil`). `Blur::release()` rend les textures à la
+  fermeture de la modale.
 - Aucun objet GPU créé à la composition ; les textures ne changent qu'au
   redimensionnement.
 
@@ -164,9 +166,11 @@ Sans modale : inchangé. Avec `pending_close` :
   alpha + CHANGELOG dans le même commit ; `git add` ciblé.
 - Les images de référence existantes ne bougent pas (le bandeau n'y figure
   pas). Nouvelle référence `confirm_dialog.png` pour la boîte seule.
-- Le flou est testé par pixels : un carré blanc sur fond noir, composé avec
-  `veil = 0`, garde un centre > 240 et un bord extérieur adouci (> 0 et
-  < 255) ; avec `veil = 0.5`, le centre est ≈ 128.
+- Le flou est testé par pixels : un carré blanc de 24 px sur fond noir,
+  composé avec `veil = 0`, garde un centre > 160 (sigma ≈ 2 texels au quart
+  entame un si petit carré) et un bord extérieur adouci (> 8 et < 240) ;
+  avec `veil = 0.5`, le centre tombe dans 80..=150 ; une ligne d'un pixel
+  laisse la même trace quelle que soit sa rangée dans le bloc 4×4.
 
 ## Décisions prises après relecture
 

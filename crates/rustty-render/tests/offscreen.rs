@@ -566,6 +566,49 @@ fn blur_softens_edges_and_the_veil_darkens() {
 }
 
 #[test]
+fn every_scene_row_feeds_the_blur() {
+    use rustty_render::{Blur, ChromeQuad, OFFSCREEN_FORMAT};
+    let Some(ctx) = common::gpu_or_skip() else {
+        return;
+    };
+    let mut r = renderer(&ctx);
+    let (w, h) = (64u32, 64u32);
+    let mut blur = Blur::new(&ctx, OFFSCREEN_FORMAT);
+    blur.ensure_size(&ctx, w, h);
+    let line = |y: u32| Frame {
+        viewport: (w, h),
+        background: Rgba::new(0.0, 0.0, 0.0, 1.0),
+        panes: Vec::new(),
+        chrome: Chrome {
+            quads: vec![ChromeQuad {
+                rect: PixelRect::new(0, y, w, 1),
+                color: Rgba::new(1.0, 1.0, 1.0, 1.0),
+            }],
+            ..Chrome::default()
+        },
+    };
+    let target = Offscreen::new(&ctx, w, h);
+    // Une ligne d'un pixel sur chaque rangée d'un bloc 4×4 : toutes
+    // doivent laisser une trace, sinon le fond scintille selon la rangée.
+    let mut seen = Vec::new();
+    for y in 20..24 {
+        r.render(&ctx, blur.scene_view(), &line(y));
+        blur.composite(&ctx, target.view(), 0.0);
+        let px = target.read_rgba(&ctx).unwrap();
+        seen.push(px[((y * w + 32) * 4) as usize]);
+    }
+    assert!(seen.iter().all(|&v| v > 8), "rangées 20..24 : {seen:?}");
+    let (min, max) = (seen.iter().min().unwrap(), seen.iter().max().unwrap());
+    assert!(
+        max - min <= 8,
+        "les quatre rangées pèsent pareil : {seen:?}"
+    );
+    // Libérer les textures : la taille suivante les recrée.
+    blur.release();
+    assert!(blur.ensure_size(&ctx, w, h));
+}
+
+#[test]
 fn confirm_dialog_matches_golden() {
     use rustty_render::{DialogButton, DialogSpec, dialog_chrome, layout_dialog};
     let Some(ctx) = common::gpu_or_skip() else {

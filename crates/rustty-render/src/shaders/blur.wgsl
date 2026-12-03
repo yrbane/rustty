@@ -1,7 +1,8 @@
 // Flou du fond derrière une modale : un triangle plein écran par passe.
+// `fs_downsample` réduit la scène au quart en pesant chacun de ses pixels ;
 // `fs_blur` fait un flou gaussien à 9 échantillons dans `direction`
-// (horizontal puis vertical, sur une texture au quart de la scène) ;
-// `fs_composite` agrandit le résultat et pose le voile sombre.
+// (horizontal puis vertical, sur la texture réduite) ; `fs_composite`
+// agrandit le résultat et pose le voile sombre.
 
 struct Params {
     // Taille d'un texel de la texture lue, en coordonnées uv.
@@ -44,6 +45,17 @@ const W4: f32 = 0.0276;
 fn tap(uv: vec2<f32>, step: vec2<f32>, k: f32) -> vec4<f32> {
     return textureSample(src_tex, src_samp, uv + step * k)
         + textureSample(src_tex, src_samp, uv - step * k);
+}
+
+// Quatre lectures bilinéaires à ±1 pixel de scène du centre du bloc 4×4 :
+// chacune moyenne 2×2 pixels, les seize pixels du bloc comptent pareil.
+@fragment
+fn fs_downsample(in: VsOut) -> @location(0) vec4<f32> {
+    let d = params.texel;
+    return (textureSample(src_tex, src_samp, in.uv + vec2<f32>(-d.x, -d.y))
+        + textureSample(src_tex, src_samp, in.uv + vec2<f32>(d.x, -d.y))
+        + textureSample(src_tex, src_samp, in.uv + vec2<f32>(-d.x, d.y))
+        + textureSample(src_tex, src_samp, in.uv + vec2<f32>(d.x, d.y))) * 0.25;
 }
 
 @fragment

@@ -54,6 +54,8 @@ pub struct OsWindow {
     pub blur: Blur,
     /// Bouton de la modale sous la souris.
     pub dialog_hover: Option<DialogButton>,
+    /// La modale était ouverte à la dernière synchronisation (`sync_modal`).
+    pub modal_shown: bool,
     /// Taille de police de chaque panneau (zoom par panneau).
     pub pane_fonts: PaneFonts,
     pub palette: Palette,
@@ -193,6 +195,7 @@ impl OsWindow {
             renderers,
             blur,
             dialog_hover: None,
+            modal_shown: false,
             pane_fonts,
             palette,
             tab_style,
