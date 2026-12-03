@@ -543,3 +543,64 @@ fn pane_and_tab_renames_replace_each_other() {
         "panneau inconnu"
     );
 }
+
+#[test]
+fn a_pending_tab_close_follows_its_tab_when_an_earlier_tab_vanishes() {
+    let (mut m, first) = Model::new(0.9, false);
+    m.apply(Action::NewTab, false, &never_running);
+    m.apply(Action::NewTab, false, &never_running);
+    m.apply(Action::CloseTab, true, &always_running);
+    assert_eq!(m.pending_close, Some(CloseRequest::Tab(2)));
+    // Le programme du premier onglet se termine seul : l'onglet disparaît.
+    let effects = m.term_exited(first, ExitStatus::Exited(0));
+    assert!(effects.contains(&Effect::CloseTerm(first)));
+    assert_eq!(
+        m.pending_close,
+        Some(CloseRequest::Tab(1)),
+        "la demande suit l'onglet visé, pas son ancien index"
+    );
+    assert_eq!(
+        m.confirm_pending(),
+        vec![Effect::CloseTerm(TermId(3)), Effect::Relayout]
+    );
+    assert_eq!(m.workspace.tabs().len(), 1);
+    assert_eq!(m.workspace.tabs()[0].terms(), vec![TermId(2)]);
+}
+
+#[test]
+fn a_pending_close_is_dropped_when_its_target_vanishes() {
+    let (mut m, _) = Model::new(0.9, false);
+    m.apply(Action::NewTab, false, &never_running);
+    m.apply(Action::CloseTab, true, &always_running);
+    assert_eq!(m.pending_close, Some(CloseRequest::Tab(1)));
+    m.term_exited(TermId(2), ExitStatus::Exited(0));
+    assert_eq!(m.pending_close, None, "plus rien à fermer");
+    assert!(m.confirm_prompt().is_none());
+    assert_eq!(m.confirm_pending(), Vec::<Effect>::new());
+
+    m.apply(Action::NewTab, false, &never_running);
+    m.pending_close = Some(CloseRequest::Term(TermId(3)));
+    m.term_exited(TermId(3), ExitStatus::Signaled);
+    assert_eq!(m.pending_close, None, "le panneau visé n'existe plus");
+}
+
+#[test]
+fn a_pending_other_tabs_close_follows_the_kept_tab() {
+    let (mut m, first) = Model::new(0.9, false);
+    m.apply(Action::NewTab, false, &never_running);
+    m.apply(Action::NewTab, false, &never_running);
+    m.pending_close = Some(CloseRequest::OtherTabs(2));
+    m.term_exited(first, ExitStatus::Exited(0));
+    assert_eq!(m.pending_close, Some(CloseRequest::OtherTabs(1)));
+    m.term_exited(TermId(3), ExitStatus::Exited(0));
+    assert_eq!(m.pending_close, None, "l'onglet à garder a disparu");
+
+    m.pending_close = Some(CloseRequest::Window);
+    m.apply(Action::NewTab, false, &never_running);
+    m.term_exited(TermId(2), ExitStatus::Exited(0));
+    assert_eq!(
+        m.pending_close,
+        Some(CloseRequest::Window),
+        "la fenêtre reste la fenêtre"
+    );
+}

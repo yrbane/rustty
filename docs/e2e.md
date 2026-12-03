@@ -232,6 +232,7 @@ Prérequis : `confirm_close_with_running_children = true` (défaut) et `sleep 10
 - [ ] Ouvrir la modale au clavier pendant qu'un onglet ou un panneau est en cours de glisser : le glisser est annulé, l'aperçu disparaît, rien n'est déposé au relâchement. La souris sur un lien (curseur main) au moment de l'ouverture : la flèche revient aussitôt ; après Échap, le curseur reprend la forme de ce qu'il survole sans bouger la souris.
 - [ ] Redimensionner la fenêtre pendant la modale : le flou suit la nouvelle taille, la boîte reste centrée. Fenêtre très étroite : la boîte laisse une cellule de chaque côté et le message se termine par « … ».
 - [ ] Avec `opacity = 0.8` sur une page claire : le fond flouté reste translucide mais assombri ; la boîte est opaque.
+- [ ] Trois onglets, `sleep 1000` dans le troisième, `sleep 5` dans le premier ; demander la fermeture du troisième onglet (modale) puis attendre que le premier se ferme seul : Entrée ferme bien le troisième (devenu deuxième), pas celui du milieu. Même scénario avec `sleep 5` dans l'onglet visé lui-même : la modale disparaît toute seule quand il se ferme.
 - [ ] Une erreur de configuration affichée (bandeau rouge) pendant la modale : le bandeau est flouté avec le reste et réapparaît net après Échap.
 
 ## Liens (jalon 1)
