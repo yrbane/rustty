@@ -4,6 +4,14 @@ Toutes les évolutions notables de rustty sont consignées ici. Le format suit
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet respecte
 [SemVer](https://semver.org/lang/fr/).
 
+## 0.1.0-alpha.199 — 2026-12-11 · « Double licence MIT ou Apache 2.0 »
+
+- rustty passe de GPL-3.0-only à la double licence **MIT OR Apache-2.0**, au choix de l'utilisateur, comme les autres projets de l'écosystème Silex (rustty en est le terminal).
+- `LICENSE` (GPL) est remplacé par `LICENSE-MIT` et `LICENSE-APACHE` ; `license = "MIT OR Apache-2.0"` dans `Cargo.toml`, hérité par les six crates.
+- README : section « Licence » réécrite (double licence, clause de contribution, polices inchangées, dépendances dont `option-ext` sous MPL-2.0, non modifiée) ; spec et plan de conception mis en accord.
+- Inventaire des 391 dépendances : toutes permissives, sauf `option-ext` (MPL-2.0, copyleft par fichier, utilisée telle quelle). Les licences des polices embarquées ne changent pas.
+- Note : 610 lignes réparties sur 13 fichiers (dont `macos_app.rs`) proviennent du commit `0cf2c46` (auteur `8@rney`) ; le changement vaut pour elles avec l'accord de cet auteur.
+
 ## 0.1.0-alpha.198 — 2026-12-03 · « La confirmation suit sa cible »
 
 - Pendant qu'une modale de confirmation est ouverte, un panneau peut se fermer tout seul (programme terminé, erreur interne) et décaler les onglets. La demande en attente suit désormais l'onglet ou le panneau visé (ou l'onglet gardé pour « Fermer les autres onglets ») : Entrée ferme ce qu'on a demandé, pas l'onglet voisin.
