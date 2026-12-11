@@ -25,7 +25,7 @@ et Windows.
 | Contenu v0.1 | Fenêtre GPU, PTY, émulation VT, polices, couleurs, scrollback, config, raccourcis, onglets avec bouton de fermeture cliquable et survol, splits, opacité du fond |
 | Visibilité | Dépôt `yrbane/rustty` privé jusqu'à la v0.1, public ensuite |
 | Pile technique | Approche A : `winit` + `wgpu` + `portable-pty` + `vte` + `fontdb`/`swash`, cœur VT maison |
-| Licence | GPL-3.0 par défaut (inspiration kitty) ; révisable si aucun code n'est repris |
+| Licence | MIT OR Apache-2.0 (initialement GPL-3.0, changée en 0.1.0-alpha.199) |
 
 ### Contraintes de l'auteur
 

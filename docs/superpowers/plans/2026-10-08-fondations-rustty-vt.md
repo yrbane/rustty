@@ -111,7 +111,7 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.1.0-alpha.1"
 edition = "2024"
-license = "GPL-3.0-only"
+license = "MIT OR Apache-2.0"
 repository = "https://github.com/yrbane/rustty"
 rust-version = "1.96"
 

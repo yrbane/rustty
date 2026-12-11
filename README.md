@@ -273,7 +273,18 @@ sa valeur par défaut et les raccourcis fournis.
 
 ## Licence
 
-GPL-3.0, voir [LICENSE](LICENSE). Polices embarquées : DejaVu Sans Mono
-(licence DejaVu) et Material Symbols Rounded (Apache 2.0), réduite aux icônes
-de la barre de titre par `scripts/material-icons.sh` ; licences dans
+Rustty est distribué au choix sous licence [MIT](LICENSE-MIT) ou
+[Apache 2.0](LICENSE-APACHE), à votre convenance.
+
+Sauf mention contraire explicite, toute contribution soumise pour inclusion
+dans rustty, au sens de la licence Apache 2.0, est placée sous cette double
+licence, sans condition supplémentaire.
+
+Polices embarquées, licences inchangées : DejaVu Sans Mono (licence DejaVu) et
+Material Symbols Rounded (Apache 2.0), réduite aux icônes de la barre de titre
+par `scripts/material-icons.sh` ; licences dans
 `crates/rustty-render/assets/`.
+
+Les dépendances restent sous leurs propres licences, permissives pour
+l'essentiel (MIT, Apache 2.0, BSD, ISC, Zlib…) ; `option-ext`, transitive via
+`directories`, est sous MPL-2.0 et n'est pas modifiée.
